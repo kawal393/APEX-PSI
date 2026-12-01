@@ -10,6 +10,7 @@ import { SITE_URL } from "@/lib/site";
 import { HOSTED_COUNT, HOSTED_TOOLS, LOCAL_COMMAND } from "@/lib/mcp-surfaces";
 
 const MCP_ENDPOINT = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID || "qhtntebpcribjiwrdtdd"}.supabase.co/functions/v1/mcp`;
+const MCP_PUBLIC_ENDPOINT = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID || "qhtntebpcribjiwrdtdd"}.supabase.co/functions/v1/apex-psi-mcp`;
 const SERVER_JSON = `${SITE_URL}/.well-known/mcp/server.json`;
 
 // One-line argument shapes for the hosted tools. The names themselves come from
@@ -69,7 +70,7 @@ export default function ConnectAI() {
         <title>Connect Your AI to Apex PSI — MCP Server — Apex PSI — Universal Verification Protocol</title>
         <meta
           name="description"
-          content={`One-click MCP connection for ChatGPT, Claude and Cursor. The hosted connector exposes ${HOSTED_COUNT} OAuth-protected tools, including seal; the npm package is a separate, key-free door with five tools over stdio.`}
+          content={`One-click MCP connection for ChatGPT, Claude and Cursor. The public hosted door exposes five tools with no sign-in; the signed-in connector exposes ${HOSTED_COUNT} OAuth-protected tools, including seal; the npm package is a separate, key-free door with five tools over stdio.`}
         />
         <link rel="canonical" href={`${SITE_URL}/connect`} />
       </Helmet>
@@ -82,7 +83,8 @@ export default function ConnectAI() {
           </h1>
           <p className="text-muted-foreground mt-4 max-w-2xl">
             APEX PSI is MCP-native. Any assistant that speaks the Model Context Protocol can verify evidence
-            against the ledger directly — OAuth protected, no API key to paste.
+            against the ledger directly — the public hosted door needs no sign-in and no API key to
+            paste; the signed-in connector is OAuth protected.
           </p>
         </header>
 
@@ -93,7 +95,13 @@ export default function ConnectAI() {
           </p>
           <CopyLine value={LOCAL_COMMAND} />
           <p className="text-xs text-muted-foreground pt-2">
-            Door 2 · the hosted connector on this page: streamable-http, {HOSTED_COUNT} tools, your
+            Door 2 · the public hosted door: streamable-http, five tools, no sign-in, no key —
+            free allowance 20 operations per minute, 100 per day. An anonymous call is answered,
+            so any client or index can list the tools.
+          </p>
+          <CopyLine value={MCP_PUBLIC_ENDPOINT} />
+          <p className="text-xs text-muted-foreground pt-2">
+            Door 3 · the signed-in connector: streamable-http, {HOSTED_COUNT} tools, your
             APEX sign-in. An anonymous call returns HTTP 401 with an OAuth metadata pointer — the
             protocol asking for a session, not a missing server.
           </p>
@@ -119,13 +127,14 @@ export default function ConnectAI() {
 
         <section className="space-y-3">
           <h2 className="text-sm font-mono uppercase tracking-[0.2em] text-muted-foreground">
-            2 — The {HOSTED_COUNT} hosted tools
+            2 — The {HOSTED_COUNT} signed-in connector tools
           </h2>
           <p className="text-xs text-muted-foreground">
             Names exactly as the deployed connector answers them.{" "}
             <code className="font-mono">seal</code> is the one write tool; the other five are
-            read-only. These are the hosted names — the npm package answers with a different,
-            overlapping set (seal, verify, anchor, cite, verify_chain).
+            read-only. These are the signed-in connector's names — the npm package and the
+            public hosted door answer with a different, overlapping set (seal, verify, anchor,
+            cite, verify_chain).
           </p>
           <div className="grid md:grid-cols-2 gap-4">
             {HOSTED_TOOLS.map((t) => (

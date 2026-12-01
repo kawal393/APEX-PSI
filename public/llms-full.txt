@@ -28,7 +28,8 @@ that timestamp and has not changed since. It does not judge whether the contents
 The hosted notary is the public APEX PSI API:
 
 - API base: https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1
-- Hosted MCP door (streamable-http, OAuth): https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp
+- Public hosted MCP door (streamable-http, no sign-in): https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/apex-psi-mcp — tools `seal`, `verify`, `anchor`, `cite`, `verify_chain`; free allowance 20 operations per minute, 100 per day.
+- Signed-in MCP connector (streamable-http, OAuth): https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp
 - Human door: https://ai-governance-standard.com/verify — public hash verification, no account.
 
 Hosted capacity tiers, as published on the site. Verification is free on every tier;
@@ -166,12 +167,15 @@ challenge exists and where its terms live.
 
 ## Connect an agent
 
-Two doors over one ledger. Verification is free through either; the hosted door needs a free APEX
-sign-in, the npm door needs no account at all.
+Three doors over one ledger. Verification is free through all of them; the public hosted door
+and the npm door need no account at all, the signed-in connector needs a free APEX sign-in.
 
 - Install (stdio, npm, no account): `npx -y apex-psi-mcp` — tools `seal`, `verify`,
   `anchor`, `cite`, `verify_chain`.
-- Hosted (streamable-http, OAuth): https://www.ai-governance-standard.com/.well-known/mcp/server.json —
+- Public hosted (streamable-http, no sign-in): https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/apex-psi-mcp —
+  tools `seal`, `verify`, `anchor`, `cite`, `verify_chain`. An anonymous caller is answered:
+  initialize and tools/list return the tools with no account and no key.
+- Signed-in connector (streamable-http, OAuth): https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp —
   tools `seal`, `verify_hash`, `anchor_status`, `list_attestations`, `ledger_stats`,
   `protocol_info`. An anonymous caller gets HTTP 401 with an OAuth resource-metadata pointer,
   which is the protocol asking for a session rather than a missing server.

@@ -16,6 +16,14 @@
 //            correct handshake — it is a door that asks for a key, not a bricked doorway.
 //            Six tools: seal, verify_hash, anchor_status, list_attestations, ledger_stats,
 //            protocol_info (five read-only, `seal` writes).
+//   hosted-open — the public hosted door the same project runs from
+//            supabase/functions/apex-psi-mcp, at
+//            https://<project>.supabase.co/functions/v1/apex-psi-mcp. streamable-http,
+//            anonymous: no account, no key, free allowance 20 operations per minute and
+//            100 per day. The same five tools as the package: seal, verify, anchor, cite,
+//            verify_chain. This is the door public indexes and probers are pointed at;
+//            pointing them at the OAuth connector instead is what made every index
+//            record this server as "sign-in required, tools not measured".
 //
 // The names here are measured, not remembered. scripts/tool-name-check.mjs compares `local`
 // against the package's public evidence file (public/.well-known/mcp/local-tools.json, written
@@ -85,12 +93,20 @@ export const HOSTED_TOOLS: McpTool[] = [
 
 export const LOCAL_COMMAND = "npx -y apex-psi-mcp";
 export const HOSTED_PATH = "/functions/v1/mcp";
+export const HOSTED_OPEN_PATH = "/functions/v1/apex-psi-mcp";
+
+// The public hosted door answers with the package's five tools — the same names and
+// arguments as LOCAL_TOOLS, held to that table by scripts/hosted-mcp-check.mjs — so it
+// reuses that list rather than declaring a third one.
+export const HOSTED_OPEN_TOOLS: McpTool[] = LOCAL_TOOLS;
 
 export const LOCAL_COUNT = LOCAL_TOOLS.length;
 export const HOSTED_COUNT = HOSTED_TOOLS.length;
+export const HOSTED_OPEN_COUNT = HOSTED_OPEN_TOOLS.length;
 
 // One sentence, used wherever a page has to say what an agent gets, so the sentence cannot
 // disagree with the list above.
 export const SURFACE_SENTENCE =
-  `Two doors, one ledger: the npm package (stdio, ${LOCAL_COUNT} tools, no account) and the ` +
-  `hosted connector (streamable-http, ${HOSTED_COUNT} tools, OAuth sign-in).`;
+  `Three doors, one ledger: the npm package (stdio, ${LOCAL_COUNT} tools, no account), the ` +
+  `public hosted door (streamable-http, ${HOSTED_OPEN_COUNT} tools, no account) and the ` +
+  `signed-in hosted connector (streamable-http, ${HOSTED_COUNT} tools, OAuth sign-in).`;

@@ -144,8 +144,13 @@
   },
   "mcp": {
     "server_json": "https://ai-governance-standard.com/.well-known/mcp/server.json",
-    "endpoint": "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp",
-    "tools": ["seal", "verify_hash", "anchor_status", "list_attestations", "ledger_stats", "protocol_info"]
+    "endpoint": "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/apex-psi-mcp",
+    "tools": ["seal", "verify", "anchor", "cite", "verify_chain"],
+    "signed_in_connector": {
+      "endpoint": "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp",
+      "tools": ["seal", "verify_hash", "anchor_status", "list_attestations", "ledger_stats", "protocol_info"],
+      "auth": "OAuth 2.0 \u2014 a signed-in APEX session is required; an anonymous caller gets HTTP 401."
+    }
   },
   "trust_anchor": "https://ai-governance-standard.com/.well-known/apex-psi-trust-anchor.json",
   "compliance_receipt": "https://ai-governance-standard.com/.well-known/compliance-receipt",

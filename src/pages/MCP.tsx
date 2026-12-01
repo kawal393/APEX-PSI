@@ -8,6 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowRight, ExternalLink, Terminal } from "lucide-react";
 import {
   HOSTED_COUNT,
+  HOSTED_OPEN_COUNT,
+  HOSTED_OPEN_PATH,
+  HOSTED_OPEN_TOOLS,
   HOSTED_PATH,
   HOSTED_TOOLS,
   LOCAL_COMMAND,
@@ -16,12 +19,13 @@ import {
   SURFACE_SENTENCE,
 } from "@/lib/mcp-surfaces";
 
-// Door 2's address is the project's Supabase host, built exactly the way ConnectAI builds it.
+// The hosted doors' addresses are the project's Supabase host, built exactly the way ConnectAI builds them.
 // The site's own domain answers that path with the SPA shell, so printing
 // www.ai-governance-standard.com/functions/v1/mcp here would hand an agent an HTML page and a
 // confusing parse error instead of the JSON-RPC endpoint.
 const projectRef = import.meta.env.VITE_SUPABASE_PROJECT_ID || "qhtntebpcribjiwrdtdd";
 const HOSTED_URL = `https://${projectRef}.supabase.co${HOSTED_PATH}`;
+const HOSTED_OPEN_URL = `https://${projectRef}.supabase.co${HOSTED_OPEN_PATH}`;
 
 const INSTALL = LOCAL_COMMAND;
 const CLAUDE_CODE = "claude mcp add apex-psi -- npx -y apex-psi-mcp";
@@ -147,7 +151,7 @@ const MCP = () => {
       <title>Apex PSI MCP Server — Model Context Protocol integration — Apex PSI — Universal Verification Protocol</title>
       <meta
         name="description"
-        content="Two APEX PSI MCP doors, one ledger: the npm package (stdio, 5 tools, no account) and the hosted connector (streamable-http, 6 tools, OAuth sign-in). Published on npm and the official MCP Registry."
+        content="Three APEX PSI MCP doors, one ledger: the npm package (stdio, 5 tools, no account), the public hosted door (streamable-http, 5 tools, no account) and the signed-in hosted connector (streamable-http, 6 tools, OAuth sign-in). Published on npm and the official MCP Registry."
       />
     </Helmet>
     <Navbar />
@@ -246,8 +250,15 @@ const MCP = () => {
           ))}
         </div>
         <p className="text-muted-foreground text-sm mt-4 mb-3">
-          Door 2 is the hosted connector, for clients that speak streamable-http and will do an
-          OAuth sign-in. Its address is this project&apos;s Supabase host plus{" "}
+          Door 2 is the public hosted door, for clients that speak streamable-http and will not
+          sign in. Its address is this project&apos;s Supabase host plus{" "}
+          <code className="text-primary">{HOSTED_OPEN_PATH}</code> — an anonymous call is
+          answered, and the free allowance is 20 operations per minute, 100 per day:
+        </p>
+        <Code>{HOSTED_OPEN_URL}</Code>
+        <p className="text-muted-foreground text-sm mt-4 mb-3">
+          Door 3 is the signed-in connector, for clients that speak streamable-http and will do
+          an OAuth sign-in. Its address is this project&apos;s Supabase host plus{" "}
           <code className="text-primary">{HOSTED_PATH}</code> — an anonymous call returns{" "}
           <code className="text-primary">401</code> with the OAuth metadata pointer, which is the
           protocol asking for a session:
@@ -316,7 +327,7 @@ const MCP = () => {
       </section>
 
       <section className="mb-14">
-        <h2 className="text-2xl font-bold mb-3">3 · The tools — two doors, one ledger</h2>
+        <h2 className="text-2xl font-bold mb-3">3 · The tools — three doors, one ledger</h2>
         <p className="text-sm text-muted-foreground mb-6 max-w-3xl">
           {SURFACE_SENTENCE} Both write to the same append-only ledger, so a record sealed through
           either door is verifiable through both.{" "}
@@ -356,7 +367,42 @@ const MCP = () => {
         </div>
 
         <h3 className="text-xs font-mono uppercase tracking-[0.2em] text-gold mb-3">
-          Door 2 · hosted connector — streamable-http, OAuth sign-in ({HOSTED_COUNT} tools)
+          Door 2 · public hosted door — streamable-http, no sign-in ({HOSTED_OPEN_COUNT} tools)
+        </h3>
+        <p className="text-sm text-muted-foreground mb-4 max-w-3xl">
+          The same five tools as the npm package, answered by the hosted server — an anonymous
+          call is answered, so a client or an index can list the tools without an account. Free
+          allowance: 20 operations per minute, 100 per day.
+        </p>
+        <div className="grid md:grid-cols-2 gap-4 mb-10">
+          {HOSTED_OPEN_TOOLS.map((tool) => {
+            const link = LOCAL_LINKS[tool.name] ?? { label: "Read the protocol", to: "/protocol" };
+            return (
+              <Card key={`hosted-open-${tool.name}`}>
+                <CardContent className="p-5">
+                  <div className="font-mono text-sm text-primary mb-2">
+                    {tool.name}
+                    {tool.write ? (
+                      <span className="ml-2 text-[10px] uppercase tracking-widest text-gold">
+                        writes
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">{tool.desc}</p>
+                  <Link
+                    to={link.to}
+                    className="text-sm font-semibold inline-flex items-center gap-1 hover:text-gold transition-colors"
+                  >
+                    {link.label} <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        <h3 className="text-xs font-mono uppercase tracking-[0.2em] text-gold mb-3">
+          Door 3 · signed-in connector — streamable-http, OAuth sign-in ({HOSTED_COUNT} tools)
         </h3>
         <p className="text-sm text-muted-foreground mb-4 max-w-3xl">
           The hosted server is a separate integration from the npm package and it keeps its own
