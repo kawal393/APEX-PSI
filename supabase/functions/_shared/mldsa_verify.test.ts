@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-// @ts-ignore — the npm build ships its own types under a .js subpath
+// @ts-expect-error — the npm build ships its own types under a .js subpath
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
   MLDSA65_PUBLIC_KEY_HEX,

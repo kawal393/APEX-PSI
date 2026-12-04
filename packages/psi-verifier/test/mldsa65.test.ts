@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-// @ts-ignore — the npm build ships its own types under a .js subpath
+// @ts-expect-error — the npm build ships its own types under a .js subpath
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { psiVerifyPostQuantum } from "../src/index.ts";
 import {
