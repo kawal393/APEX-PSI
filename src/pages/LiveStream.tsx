@@ -13,7 +13,7 @@ export default function LiveStream() {
         <title>Live Seal Stream & Protocol Health — Apex PSI — Universal Verification Protocol</title>
         <meta
           name="description"
-          content="Real-time feed of every APEX PSI attestation: hash, timestamp, Ed25519 and ML-DSA-65 signatures, and Bitcoin anchor status."
+          content="Real-time feed of every APEX PSI attestation: hash, timestamp, Ed25519 and LMS-W4-SHA256 signatures, and Bitcoin anchor status."
         />
         <link rel="canonical" href={`${SITE_URL}/stream`} />
       </Helmet>

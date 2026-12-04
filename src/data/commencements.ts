@@ -106,6 +106,7 @@ export const COMMENCEMENTS: Commencement[] = [
     act: "CCPA regulations — Automated Decision-Making Technology (ADMT)",
     shortName: "California ADMT (CCPA)",
     commencementDate: "2027-01-01",
+    dateNote: "Compliance date, not the regulations' effective date: the CCPA update regulations took effect 1 Jan 2026; Article 11 (ADMT) compliance is required no later than 1 Jan 2027 for ADMT used for a significant decision before that date (CPPA approved text, §7200(b)).",
     requires:
       "From 1 January 2027, a business using ADMT for a significant decision must complete a risk assessment before the use and show the consumer a pre-use notice before the decision. The assessment must be held and produced to the regulator on request.",
     sealBefore:

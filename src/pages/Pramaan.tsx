@@ -201,7 +201,7 @@ const Pramaan = () => {
             merkle_root: current.merkleRoot ?? null,
             receipt_url: current.receiptUrl ?? null,
             ledger_timestamp: current.ledgerTs ?? null,
-            method: "hosted notarize (functions/v1/notarize) — SHA-256 + Ed25519 + ML-DSA-65",
+            method: "hosted notarize (functions/v1/notarize) — SHA-256 + Ed25519 + LMS-W4-SHA256 under an RFC 6962 Merkle root",
           }
         : {
             ledger: null,

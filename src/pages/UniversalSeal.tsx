@@ -50,6 +50,18 @@ type SealResult = {
   receipt_version?: string;
 };
 
+// One queued artefact in pack mode (act context only). Each item is sealed
+// through the same single-seal call as a lone file; the pack binding lives in
+// the sealed context (act + shared pack_id + position), not in a bundle
+// receipt — no bundle receipt exists.
+type PackItem = {
+  file: File;
+  status: "queued" | "sealing" | "sealed" | "error";
+  receipt_id?: string;
+  sha256?: string;
+  error?: string;
+};
+
 async function sha256Hex(buf: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", buf);
   return Array.from(new Uint8Array(digest))
@@ -93,16 +105,31 @@ const UniversalSeal = () => {
     } catch { /* ignore */ }
   }, []);
 
-  const handleFile = useCallback(async (file: File) => {
-    if (!file) return;
-    if (!readAcceptance()) {
-      toast.error("Accept the sealing engine licence to generate a seal.");
-      return;
-    }
-    setBusy(true);
-    setResult(null);
-    try {
-      // Streaming SHA-256 — chunked, no size limit. File never leaves the device.
+  // The act context the notarize endpoint folds into the sealed canonical
+  // payload, or null when no act was carried in from /commence.
+  const actSealContext = useCallback((): Record<string, unknown> | null => {
+    if (!actContext) return null;
+    return {
+      surface: "universal-seal",
+      act_id: actContext.id,
+      act: actContext.act,
+      jurisdiction: actContext.region
+        ? `${actContext.country} — ${actContext.region}`
+        : actContext.country,
+      commencement_date: actContext.commencementDate,
+    };
+  }, [actContext]);
+
+  // Hash one file locally (streaming SHA-256 — chunked, no size limit; the
+  // file never leaves the device) and record it in the ledger through the
+  // existing notarize call. `context`, when given, rides in the call's
+  // existing context field and is included in the sealed canonical payload.
+  const sealFile = useCallback(
+    async (
+      file: File,
+      context: Record<string, unknown> | null,
+      onProgress: (p: string) => void,
+    ): Promise<SealResult> => {
       const CHUNK = 8 * 1024 * 1024; // 8 MB
       const hasher = await createSHA256();
       hasher.init();
@@ -115,13 +142,13 @@ const UniversalSeal = () => {
         hasher.update(chunk);
         read = end;
         const pct = total > 0 ? Math.floor((read / total) * 100) : 100;
-        setProgress(`Hashing locally · ${pct}% · ${bytes(read)} / ${bytes(total)} (file never leaves your device)`);
+        onProgress(`Hashing locally · ${pct}% · ${bytes(read)} / ${bytes(total)} (file never leaves your device)`);
         // Yield to UI
         await new Promise((r) => setTimeout(r, 0));
       }
       const hash = hasher.digest("hex");
       const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
-      setProgress(`Hashed ${bytes(total)} in ${elapsed}s · anchoring to APEX ledger…`);
+      onProgress(`Hashed ${bytes(total)} in ${elapsed}s · anchoring to APEX ledger…`);
 
       const res = await fetch(NOTARIZE_URL, {
         method: "POST",
@@ -130,25 +157,13 @@ const UniversalSeal = () => {
           decision: `APEX_SEAL sha256:${hash}`,
           model_id: "apex.universal.seal",
           predicate: "APEX_TRUTH_PROTOCOL",
-          ...(actContext
-            ? {
-                context: {
-                  surface: "universal-seal",
-                  act_id: actContext.id,
-                  act: actContext.act,
-                  jurisdiction: actContext.region
-                    ? `${actContext.country} — ${actContext.region}`
-                    : actContext.country,
-                  commencement_date: actContext.commencementDate,
-                },
-              }
-            : {}),
+          ...(context ? { context } : {}),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Seal failed");
 
-      const sealed: SealResult = {
+      return {
         receipt_id: data.receipt_id,
         timestamp: data.timestamp,
         sha256: hash,
@@ -162,10 +177,30 @@ const UniversalSeal = () => {
         predicate_applied: data.predicate_applied,
         receipt_version: data.receipt_version,
       };
-      setResult(sealed);
-      const next = [sealed, ...history].slice(0, 25);
-      setHistory(next);
+    },
+    [],
+  );
+
+  const recordHistory = useCallback((sealed: SealResult) => {
+    setHistory((prev) => {
+      const next = [sealed, ...prev].slice(0, 25);
       try { localStorage.setItem("apex.seal.history", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  const handleFile = useCallback(async (file: File) => {
+    if (!file) return;
+    if (!readAcceptance()) {
+      toast.error("Accept the sealing engine licence to generate a seal.");
+      return;
+    }
+    setBusy(true);
+    setResult(null);
+    try {
+      const sealed = await sealFile(file, actSealContext(), setProgress);
+      setResult(sealed);
+      recordHistory(sealed);
       toast.success("Sealed. Truth anchored to APEX ledger.");
     } catch (e: any) {
       toast.error(e.message || "Could not seal file");
@@ -173,7 +208,103 @@ const UniversalSeal = () => {
       setBusy(false);
       setProgress("");
     }
-  }, [history, actContext]);
+  }, [sealFile, actSealContext, recordHistory]);
+
+  // ── Pack mode (act context only) ────────────────────────────────────────
+  // An act's pack is sealed artefact-by-artefact through the same single-seal
+  // call. Every artefact's sealed context carries the act plus one shared
+  // pack_id and the artefact's position — that shared context is the binding.
+  // There is no bundle receipt and no pack-level Merkle root, and the UI
+  // copy below says exactly that.
+  const [packQueue, setPackQueue] = useState<PackItem[]>([]);
+  const [packId, setPackId] = useState<string | null>(null);
+  const [packTotal, setPackTotal] = useState<number | null>(null);
+  const [packBusy, setPackBusy] = useState(false);
+  const [packProgress, setPackProgress] = useState("");
+  const [packErrorAt, setPackErrorAt] = useState<number | null>(null);
+  const packInputRef = useRef<HTMLInputElement>(null);
+
+  const addPackFiles = useCallback((files: FileList | File[]) => {
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    setPackId((prev) => prev ?? crypto.randomUUID());
+    setPackQueue((prev) => [
+      ...prev,
+      ...list.map((file) => ({ file, status: "queued" as const })),
+    ]);
+  }, []);
+
+  const resetPack = useCallback(() => {
+    setPackQueue([]);
+    setPackId(null);
+    setPackTotal(null);
+    setPackErrorAt(null);
+    setPackProgress("");
+  }, []);
+
+  const runPack = useCallback(async () => {
+    if (!actContext || packBusy) return;
+    if (!readAcceptance()) {
+      toast.error("Accept the sealing engine licence to generate a seal.");
+      return;
+    }
+    const base = actSealContext();
+    if (!base) return;
+    const id = packId ?? crypto.randomUUID();
+    if (!packId) setPackId(id);
+    // pack_total is fixed by the queue as it stands when sealing first runs,
+    // so every receipt in the pack declares the same total.
+    const total = packTotal ?? packQueue.length;
+    if (packTotal === null) setPackTotal(total);
+    setPackBusy(true);
+    setPackErrorAt(null);
+    try {
+      for (let i = 0; i < packQueue.length; i++) {
+        const item = packQueue[i];
+        if (item.status === "sealed") continue;
+        setPackQueue((prev) =>
+          prev.map((p, idx) => (idx === i ? { ...p, status: "sealing", error: undefined } : p)),
+        );
+        try {
+          const sealed = await sealFile(
+            item.file,
+            {
+              ...base,
+              pack_id: id,
+              pack_index: i + 1,
+              pack_total: total,
+              artefact_name: item.file.name,
+            },
+            setPackProgress,
+          );
+          recordHistory(sealed);
+          setPackQueue((prev) =>
+            prev.map((p, idx) =>
+              idx === i
+                ? { ...p, status: "sealed", receipt_id: sealed.receipt_id, sha256: sealed.sha256 }
+                : p,
+            ),
+          );
+        } catch (e: any) {
+          // Stop on the first failure: the queue stays exactly as it stands,
+          // so a part-sealed pack is never silently incomplete. Resume picks
+          // up from the failed artefact under the same pack_id.
+          setPackQueue((prev) =>
+            prev.map((p, idx) =>
+              idx === i ? { ...p, status: "error", error: e?.message || "Seal failed" } : p,
+            ),
+          );
+          setPackErrorAt(i);
+          toast.error(`Pack stopped at artefact ${i + 1} of ${total}: ${e?.message || "seal failed"}`);
+          return;
+        }
+      }
+      toast.success("Pack sealed — every artefact carries its own receipt under one shared pack context.");
+    } finally {
+      setPackBusy(false);
+      setPackProgress("");
+    }
+  }, [actContext, packBusy, packId, packTotal, packQueue, actSealContext, sealFile, recordHistory]);
 
   useEffect(() => {
     const el = dropRef.current;
@@ -328,7 +459,8 @@ async function apexSeal(file) {
             <p className="text-xs text-muted-foreground mt-1">
               {actContext.region ? `${actContext.country} · ${actContext.region}` : actContext.country}. This act
               travels with your seal: its name, jurisdiction and commencement date are recorded in the sealed
-              statement's declared context.
+              statement's declared context. Sealing this act's whole artefact pack in one sitting? Pack mode is
+              directly below the seal box.
             </p>
           </div>
         )}
@@ -447,6 +579,143 @@ async function apexSeal(file) {
             <div className="mt-4 pt-4 border-t border-border text-[10px] font-mono text-emerald-400">● APEX LEDGER LIVE</div>
           </Card>
         </div>
+
+        {/* PACK MODE — act context only: the act's artefacts, sealed one by
+            one under a shared sealed context (act + pack_id + position). */}
+        {actContext && (
+          <Card className="mt-6 p-6 bg-card/60 backdrop-blur-xl border-border">
+            <div className="flex items-center gap-2 mb-3">
+              <Shield className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-bold">Pack mode — seal this act's whole pack</h2>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              Queue every artefact for {actContext.act} and seal them one after another. Each artefact is
+              sealed on its own, through the same seal as the box above, and gets its own receipt. What binds
+              the set is a shared sealed context: every artefact's sealed statement carries this act and one
+              shared pack ID, plus the artefact's position in the pack. A pack is a set of individual
+              receipts bound by that shared sealed context — there is no single bundle receipt and no
+              pack-level Merkle root.
+            </p>
+
+            {actContext.fulfilment.checklist.length > 0 && (
+              <div className="mb-4">
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground mb-2">
+                  Gather these first
+                </p>
+                <ul className="text-xs font-mono space-y-1.5 text-foreground/80">
+                  {actContext.fulfilment.checklist.map((c) => (
+                    <li key={c}>· {c}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div
+              onClick={() => {
+                if (!packBusy && packTotal === null && accepted) packInputRef.current?.click();
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (!packBusy && packTotal === null && accepted) addPackFiles(e.dataTransfer.files);
+              }}
+              className={`border-2 border-dashed rounded-lg p-6 text-center bg-background/40 transition-colors ${
+                !packBusy && packTotal === null && accepted
+                  ? "border-primary/30 hover:border-primary/70 cursor-pointer"
+                  : "border-border opacity-50 cursor-not-allowed"
+              }`}
+            >
+              <Upload className="h-8 w-8 mx-auto mb-2 text-primary/70" />
+              <p className="font-mono text-sm">Drop the pack's artefacts here, or click to add files</p>
+              <p className="text-xs text-muted-foreground mt-2">
+                {packTotal !== null
+                  ? "This pack's total is fixed once sealing starts — start a new pack below to seal more artefacts."
+                  : "Add as many files as the pack needs. Files are hashed locally; only hashes leave your device."}
+              </p>
+              <input
+                ref={packInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files) addPackFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+
+            {packQueue.length > 0 && (
+              <div className="mt-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <p className="text-xs font-mono text-muted-foreground">
+                    Pack{" "}
+                    {packId ? <span className="text-foreground">{packId}</span> : "—"} ·{" "}
+                    {packQueue.filter((p) => p.status === "sealed").length} of {packQueue.length} sealed
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="hero"
+                      onClick={runPack}
+                      disabled={packBusy || !accepted || packQueue.every((p) => p.status === "sealed")}
+                    >
+                      {packBusy ? (
+                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                      ) : (
+                        <Shield className="h-3 w-3 mr-1" />
+                      )}
+                      {packErrorAt !== null
+                        ? "Resume sealing"
+                        : packQueue.some((p) => p.status === "sealed")
+                          ? "Seal the rest"
+                          : "Seal pack"}
+                    </Button>
+                    <Button size="sm" variant="heroOutline" onClick={resetPack} disabled={packBusy}>
+                      Start a new pack
+                    </Button>
+                  </div>
+                </div>
+                {packBusy && packProgress && (
+                  <p className="font-mono text-xs text-muted-foreground mb-3">{packProgress}</p>
+                )}
+                <ul className="divide-y divide-border/50 border border-border rounded-lg overflow-hidden">
+                  {packQueue.map((p, i) => (
+                    <li
+                      key={`${p.file.name}-${i}`}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs font-mono bg-background/40"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="text-muted-foreground">{i + 1}.</span>
+                        <span className="truncate">{p.file.name}</span>
+                        <span className="text-muted-foreground shrink-0">{bytes(p.file.size)}</span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        {p.status === "queued" && <span className="text-muted-foreground">queued</span>}
+                        {p.status === "sealing" && <span className="text-primary">sealing…</span>}
+                        {p.status === "sealed" && (
+                          <button
+                            onClick={() => copy(p.receipt_id!, "Receipt ID copied")}
+                            className="text-emerald-400 hover:underline"
+                          >
+                            sealed · receipt {p.receipt_id}
+                          </button>
+                        )}
+                        {p.status === "error" && (
+                          <span className="text-destructive">failed — {p.error}</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-[11px] font-mono text-muted-foreground mt-3">
+                  Sealing runs one artefact at a time and stops at the first failure, so a part-sealed pack is
+                  never silently incomplete; resume keeps the same pack ID. Hosted free allowance: 20 seals
+                  per minute, 100 per day — a large pack may take more than one sitting.
+                </p>
+              </div>
+            )}
+          </Card>
+        )}
       </section>
 
       {/* CEREMONY — sandbox demonstration, subordinate to the production seal above */}

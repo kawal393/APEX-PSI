@@ -41,7 +41,7 @@ export interface McpTool {
 export const LOCAL_TOOLS: McpTool[] = [
   {
     name: "seal",
-    desc: "Record content in the APEX PSI append-only ledger and return a receipt: SHA-256, an Ed25519 signature over the Merkle leaf, and post-quantum ML-DSA-65 (the receipt's own algorithm field states which). Proves this content existed at that timestamp and has not changed since — never that its contents are true.",
+    desc: "Record content in the APEX PSI append-only ledger and return a receipt: SHA-256, an Ed25519 signature over the Merkle leaf, and a post-quantum LMS-W4-SHA256 signature (NIST SP 800-208), with inclusion under an RFC 6962 Merkle root. Proves this content existed at that timestamp and has not changed since — never that its contents are true.",
     write: true,
   },
   {
