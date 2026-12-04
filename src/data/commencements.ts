@@ -6,6 +6,33 @@
 // No act, date or requirement in this file was invented. Where a report gives
 // a date as an estimate or an approximation, `dateNote` says so on the record.
 
+export interface Fulfilment {
+  /** "defined" = the source report describes the act-specific artefact that
+   *  gets sealed. "generic" = it does not, and the pack is the generic seal —
+   *  stated on the record rather than dressed up as an act-specific pack. */
+  status: "defined" | "generic";
+  /** The concrete artefact(s) that get sealed for this act. */
+  seals: string[];
+  /** Checklist of artefacts to gather before sealing. */
+  checklist: string[];
+  /** What the holder receives, beyond STANDARD_PACK_CONTENTS. */
+  receivesExtra: string[];
+  /** What happens after commencement, where a source report supports it. */
+  afterCommencement?: string;
+}
+
+/** What every sealed pack carries, whichever act it belongs to. Anchoring is
+ *  asynchronous batch (OpenTimestamps): it is not part of the synchronous
+ *  receipt, and the pack says so. */
+export const STANDARD_PACK_CONTENTS: string[] = [
+  "The artefact bytes exactly as sealed — the pack holds the record itself, not a summary of it",
+  "The receipt ID, the timestamp, and the artefact's SHA-256 digest",
+  "The signatures the public verifier checks: Ed25519 and LMS-W4-SHA256 over the record",
+  "Merkle inclusion under the RFC 6962 profile — the record's leaf and its inclusion path to the published root",
+  "The Bitcoin anchor reference, once the batch containing the record has been anchored — anchoring is a separate, later step, not part of the synchronous receipt",
+  "Verification instructions: how any holder checks the pack free, offline, without an account and without trusting the operator",
+];
+
 export interface Commencement {
   id: string;
   /** Country or bloc shown in the country selector. */
@@ -30,6 +57,8 @@ export interface Commencement {
   surfacePath: string;
   /** Source report for this entry. */
   source: string;
+  /** The per-act fulfilment spec: what gets sealed, what is received. */
+  fulfilment: Fulfilment;
 }
 
 const TEN_SEATS = "Research report: Ten Empty Monopoly Seats — Five Platforms (5 Dec 2026)";
@@ -49,6 +78,22 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "APEX PSI seal — seal the policy bytes, verify free in public",
     surfacePath: "/seal",
     source: AU_ADM,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "Your privacy policy exactly as published — the byte-exact capture of the policy as it stands before commencement",
+        "The grading record for that capture: the three things APP 1.8 requires — the kinds of personal information used, the kinds of decisions made solely by a computer program, and the kinds of decisions a program substantially and directly helps to make — each marked present / absent / unclear, with the exact sentences from your policy quoted. The grading is mechanical — presence of the three items plus quotes — not a compliance finding and not legal advice",
+      ],
+      checklist: [
+        "Your privacy policy as published — the exact bytes as served, or the live page it is published on",
+        "The capture taken before 10 December 2026 — a baseline captured after commencement is not the pre-commencement record",
+      ],
+      receivesExtra: [
+        "The sealed diagnostic pack the research defines: what your policy provably said at the pre-commencement capture and at the post-commencement capture, the three APP 1.8 items quoted, and the diff between the two captures",
+      ],
+      afterCommencement:
+        "A second capture on or after 10 December 2026 produces the before/after diff — the difference between what your policy said before the law started and what it says after. The research names monthly diff monitoring as the later form of the same record.",
+    },
   },
   {
     id: "us-ca-admt",
@@ -64,6 +109,24 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "APEX PSI seal + Firebreak decision sealing",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The ADMT risk assessment as it stood before the first in-scope decision",
+        "The pre-use notice exactly as shown to the consumer — the screenshot or payload of the notice as displayed",
+        "The deployer attestation that accompanies the pack — the evidence-pack template in the research is these three components: risk assessment + notice as shown + deployer attestation",
+      ],
+      checklist: [
+        "The completed risk assessment for the ADMT use, as it stands",
+        "The pre-use notice as consumers actually see it — screenshot or the notice payload itself",
+        "The deployer attestation for the pack",
+      ],
+      receivesExtra: [
+        "The ADMT evidence pack: risk assessment + notice as shown + deployer attestation, each component sealed",
+      ],
+      afterCommencement:
+        "California requires the assessment to be held and produced to the regulator on request — the sealed pack is that held record, in a form whose state at sealing anyone can check. Decisions themselves can be sealed as they are made, under the Firebreak decision-sealing pattern the research names as directly reusable for this seat.",
+    },
   },
   {
     id: "us-co-sb26-189",
@@ -79,6 +142,24 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "APEX PSI seal + Firebreak decision sealing",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The consumer notice exactly as shown",
+        "The decision records as made — each decision and its basis, sealed at the time it is made",
+        "The post-decision explanation as given, and the record of the human-review opportunity where review was sought",
+      ],
+      checklist: [
+        "The consumer notice as shown",
+        "The decision records and their basis, as your system produces them",
+        "The post-decision explanation as given to consumers",
+      ],
+      receivesExtra: [
+        "The sealed notice as shown, and a sealed record for each decision and its basis as it is made",
+      ],
+      afterCommencement:
+        "Colorado requires the decisions and their basis to be kept for three years — sealed at the time, that record is a chain of sealed states across the full three years, not a folder that can be edited later.",
+    },
   },
   {
     id: "us-ca-ab853",
@@ -94,6 +175,22 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "APEX PSI ledger — seal at creation, look up by hash, verify free",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The content's hash, sealed into the off-file ledger at creation — the ledger entry is keyed to the content hash",
+        "The compliant provenance data carried with the content at creation, recorded with the ledger entry",
+      ],
+      checklist: [
+        "The content file at creation, before any platform processing touches it",
+        "The provenance data embedded at creation, as issued",
+      ],
+      receivesExtra: [
+        "A ledger entry for the content hash that any platform can look up when the embedded provenance data is absent or has been stripped",
+      ],
+      afterCommencement:
+        "When distribution processing strips the embedded manifest — the study behind this seat found every rewrite removed it — the ledger entry remains: the platform queries the ledger by content hash and recovers the provenance record the file no longer carries.",
+    },
   },
   {
     id: "us-ny-synthetic-performer",
@@ -110,6 +207,22 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "Sovereign Filmverse Creator Passport + APEX PSI verify",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The ad creative exactly as published",
+        "The synthetic-performer disclosure as it appeared in the ad as run — its placement in the creative as published, not the pre-upload file",
+      ],
+      checklist: [
+        "The final creative as published",
+        "The disclosure as it appears in the published ad — the as-run version",
+      ],
+      receivesExtra: [
+        "The advertiser evidence pack from the research's Ad Flight Seal: creative + disclosure as published, sealed at flight time",
+      ],
+      afterCommencement:
+        "This law is already in force: each new flight is sealed as it runs, and the sealed as-run record is the advertiser's own evidence that the disclosure ran as published — held off the platform that re-processes the file.",
+    },
   },
   {
     id: "us-pa-synthetic-performer",
@@ -125,6 +238,22 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "Sovereign Filmverse Creator Passport + APEX PSI verify",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The ad creative exactly as published",
+        "The synthetic-performer disclosure as it appeared in the ad as run — its placement in the creative as published, not the pre-upload file",
+      ],
+      checklist: [
+        "The final creative as published",
+        "The disclosure as it appears in the published ad — the as-run version",
+      ],
+      receivesExtra: [
+        "The advertiser evidence pack from the research's Ad Flight Seal: creative + disclosure as published, sealed at flight time",
+      ],
+      afterCommencement:
+        "Each flight is sealed as it runs from 21 December 2026; the sealed as-run record is the advertiser's own evidence that the disclosure ran as published, independent of the platform carrying the ad.",
+    },
   },
   {
     id: "us-ca-synthetic-performer",
@@ -140,6 +269,22 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "Sovereign Filmverse Creator Passport + APEX PSI verify",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The ad creative exactly as published",
+        "The synthetic-performer disclosure as it appeared in the ad as run — its placement in the creative as published, not the pre-upload file",
+      ],
+      checklist: [
+        "The final creative as published",
+        "The disclosure as it appears in the published ad — the as-run version",
+      ],
+      receivesExtra: [
+        "The advertiser evidence pack from the research's Ad Flight Seal: creative + disclosure as published, sealed at flight time",
+      ],
+      afterCommencement:
+        "Each flight is sealed as it runs from 1 January 2027; the sealed as-run record is the advertiser's own evidence that the disclosure ran as published, independent of the platform carrying the ad.",
+    },
   },
   {
     id: "uk-cbam",
@@ -154,6 +299,22 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "APEX PSI seal (producer evidence pack) + Apex Infrastructure recomputation against HMRC default values",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The overseas producer's batch emissions data — the actual producer data for the batch, sealed once at production time, in place of HMRC default values",
+      ],
+      checklist: [
+        "The producer's actual emissions data for the batch, as measured at production",
+        "The identity of the batch the data belongs to, so the pack binds to that batch",
+      ],
+      receivesExtra: [
+        "One producer evidence pack for the batch, reusable by every UK importer of that batch instead of the same data being re-collected per declaration",
+        "The recomputation of the pack figures against HMRC default values — Apex Infrastructure's reported-vs-benchmark comparison",
+      ],
+      afterCommencement:
+        "The pack is kept across the six-year recordkeeping period and reused across importers; the research's path is the same pack shape serving EU CBAM as well — one producer pack, many borders.",
+    },
   },
   {
     id: "in-dpdp",
@@ -168,6 +329,24 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "APEX PSI seal — commencement pack (notice as published + consent-state hash)",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "Your privacy notice exactly as published before commencement",
+        "The state of your consent records before commencement — the pack seals a consent-log extract hash",
+        "The Rule 3 mapping for the notice: the itemised description of the data and the withdrawal link, checked against the notice as published",
+      ],
+      checklist: [
+        "Your privacy notice as published",
+        "A consent-log extract covering the pre-commencement consent records",
+        "The notice's Rule 3 items as they appear: the itemised data description and the withdrawal link",
+      ],
+      receivesExtra: [
+        "The DPDP commencement pack in the research's template: notice as published + consent-log extract hash + Rule 3 checklist mapping",
+      ],
+      afterCommencement:
+        "Section 5(2) requires notice to everyone who consented before commencement — the sealed pack is the provable record of the pre-commencement state that duty refers back to, and it can only exist if it was sealed before 13 May 2027.",
+    },
   },
   {
     id: "in-brsr-core",
@@ -183,6 +362,21 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "Apex Infrastructure reported-vs-recomputed index + APEX PSI seal",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "Your reported BRSR Core KPI figures exactly as published — sealed as they are published, before assurance",
+      ],
+      checklist: [
+        "Nothing to upload: this record is built from your published filing — the figures as they stand in it",
+        "The filing itself as published, so the sealed figures bind to that document",
+      ],
+      receivesExtra: [
+        "The sealed reported-state record for the filing, and the reported-vs-recomputed index entry built from it — Apex Infrastructure's recomputation of the 49 KPIs across the 9 attributes",
+      ],
+      afterCommencement:
+        "When the first assured filing lands, it can be read against the sealed pre-assurance reported state, figure by figure.",
+    },
   },
   {
     id: "au-aasb-s2",
@@ -198,6 +392,21 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "Apex Infrastructure reported-vs-recomputed index + APEX PSI seal",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The pre-report baseline: your Scope 1 and 2 figures as they stand in the already-public NGER dataset, recomputed and sealed before your first Sustainability Report appears",
+      ],
+      checklist: [
+        "Nothing to upload: the baseline is built from the public NGER record",
+        "The legal entity whose NGER record forms the baseline",
+      ],
+      receivesExtra: [
+        "The sealed pre-report baseline, with the recomputation record against the NGER dataset — the baseline the reported-vs-recomputed index stands on",
+      ],
+      afterCommencement:
+        "When Group 2 first Sustainability Reports land in late 2027, each reported figure is read against this sealed baseline in the reported-vs-recomputed index.",
+    },
   },
   {
     id: "eu-ai-act-annex-iii",
@@ -212,6 +421,24 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "APEX PSI seal — version-chain sealing of the technical file, verified on the free public layer",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "Each version of the Annex IV technical documentation, sealed as it evolves",
+        "The Article 9 risk management file, version by version",
+        "The Article 12 logs record, as it stands at each version",
+      ],
+      checklist: [
+        "The current version of the Annex IV technical documentation",
+        "The Article 9 risk management file",
+        "The Article 12 logs, as kept",
+      ],
+      receivesExtra: [
+        "The version-chain record: every sealed version of the technical file, tied to the Article 71 registration record — the provable record of what the conformity assessment actually assessed",
+      ],
+      afterCommencement:
+        "The chain continues through registration: the version that was registered is identifiable in the chain, and later versions seal on top of it — what changed after registration is as provable as what stood before it.",
+    },
   },
   {
     id: "eu-cra",
@@ -226,6 +453,22 @@ export const COMMENCEMENTS: Commencement[] = [
     surface: "APEX PSI seal — at-release SBOM and conformity-file sealing",
     surfacePath: "/seal",
     source: TEN_SEATS,
+    fulfilment: {
+      status: "defined",
+      seals: [
+        "The machine-readable SBOM of the exact version that was CE-marked — at least top-level dependencies — sealed at release",
+        "The technical documentation file for that version, including the risk assessment, sealed at release",
+      ],
+      checklist: [
+        "The SBOM of the release version, in CycloneDX or SPDX form",
+        "The technical documentation for that version, including the risk assessment",
+      ],
+      receivesExtra: [
+        "The at-release record: SBOM + conformity file of the CE-marked version, sealed at release",
+      ],
+      afterCommencement:
+        "Technical documentation must be kept for 10 years — the sealed at-release record is what a market-surveillance authority asks for years later. An SBOM regenerated later is not the SBOM of the 2027 release.",
+    },
   },
 ];
 

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   COMMENCEMENTS,
   COMMENCEMENT_COUNTRIES,
+  STANDARD_PACK_CONTENTS,
   actsForCountry,
   type Commencement,
 } from "@/data/commencements";
@@ -83,9 +84,59 @@ const ActPanel = ({ act }: { act: Commencement }) => {
         </div>
       </div>
 
+      <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border border-t border-border">
+        <div className="p-6">
+          <h3 className="text-sm font-bold tracking-widest uppercase text-primary mb-3">
+            What you will seal — this act's pack
+          </h3>
+          {act.fulfilment.status === "generic" && (
+            <p className="text-sm text-muted-foreground mb-3">
+              No act-specific pack is defined for this act yet — what is sealed is the generic seal: the
+              record itself, sealed as it stands. It is labelled generic here rather than dressed up as an
+              act-specific pack.
+            </p>
+          )}
+          <ul className="text-sm text-muted-foreground space-y-2 list-disc pl-5">
+            {act.fulfilment.seals.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+          <h4 className="text-xs font-bold tracking-widest uppercase text-muted-foreground mt-5 mb-2">
+            Gather these first
+          </h4>
+          <ul className="text-sm text-muted-foreground space-y-2">
+            {act.fulfilment.checklist.map((c) => (
+              <li key={c} className="flex gap-2">
+                <span aria-hidden="true" className="mt-[3px] inline-block h-3 w-3 shrink-0 border border-muted-foreground" />
+                <span>{c}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="p-6">
+          <h3 className="text-sm font-bold tracking-widest uppercase text-primary mb-3">What you receive</h3>
+          <ul className="text-sm text-muted-foreground space-y-2 list-disc pl-5">
+            {STANDARD_PACK_CONTENTS.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+            {act.fulfilment.receivesExtra.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+          {act.fulfilment.afterCommencement && (
+            <>
+              <h4 className="text-xs font-bold tracking-widest uppercase text-muted-foreground mt-5 mb-2">
+                After commencement
+              </h4>
+              <p className="text-sm text-muted-foreground">{act.fulfilment.afterCommencement}</p>
+            </>
+          )}
+        </div>
+      </div>
+
       <div className="p-6 border-t border-border flex flex-wrap gap-4 text-xs uppercase tracking-widest">
         <Button asChild variant="link">
-          <Link to={act.surfacePath}>Seal it now</Link>
+          <Link to={`${act.surfacePath}?act=${act.id}`}>Seal this act's pack</Link>
         </Button>
         <Link to="/verify" className="underline hover:text-primary self-center">
           Verify a receipt — free, no account
@@ -94,6 +145,11 @@ const ActPanel = ({ act }: { act: Commencement }) => {
           The public ledger
         </Link>
       </div>
+      <p className="px-6 pb-2 text-[11px] text-muted-foreground">
+        The seal link carries this act's identity (act={act.id}). The seal surface is law-agnostic — seal each
+        artefact on the checklist above there, and together they are this act's pack, built against the spec
+        on this page.
+      </p>
       <p className="px-6 pb-4 text-[11px] text-muted-foreground">{act.source}.</p>
     </div>
   );
