@@ -1,0 +1,50 @@
+PASS  fake protected payments system starts (spawned by the demo)
+PASS  firebreak gateway service v0.4 starts (spawned by the demo)
+PASS  protected system refuses a direct call with no gateway credential (401)
+PASS  test institution registered
+PASS  principal registered into the SIGNED registry via the gateway
+PASS  mandate signed by the principal (Ed25519)
+PASS  (a) AUD 800 inside mandate: gate ALLOW/WITHIN_MANDATE
+PASS  (a) ALLOW issued a one-time authorisation in the same call
+PASS  (a) execution ran through the gateway and settled
+PASS  (a) protected system executed exactly once
+PASS  (a) envelope states kept separate: authorised/executed/settled
+PASS  (a) sealed envelope verifies (gateway verify + local verify_envelope_v4 with door checks)
+   (a) receipts:
+     mandate          APEX-NTR-7A5ABD07E378B50A
+     proposal         APEX-NTR-1C4AA292F55FB391
+     policy_decision  APEX-NTR-B87C51C543F10C5E
+     authorisation    APEX-NTR-CD61AED7287767EC
+     execution        APEX-NTR-9A07B558CFF80E65
+     settlement       APEX-NTR-DCD9370940AA4D27
+     outcome          APEX-NTR-23E79A454850113A
+PASS  (b) AUD 7,500 over the limit: gate DENY/AMOUNT_OVER_LIMIT
+PASS  (b) DENY issued NO authorisation
+PASS  (b) THE GATE HELD: protected system never executed the denied action
+PASS  (b) denied envelope terminates at policy_decision
+PASS  (b) the DENIAL is sealed and the envelope verifies
+   (b) receipts:
+     mandate          APEX-NTR-5E9AF90B47093D70
+     proposal         APEX-NTR-30F5AB60BA47D435
+     policy_decision  APEX-NTR-F27A9824626DFAC0
+PASS  (c) AUD 3,200 above the approval threshold: gate REQUIRE_APPROVAL/APPROVAL_REQUIRED
+PASS  (c) no authorisation before approval
+PASS  (c) principal's signed approval accepted (bound to the exact proposal)
+PASS  (c) approval issued the one-time authorisation
+PASS  (c) approved action executed and settled
+PASS  (c) replaying the spent authorisation under a new key is refused AUTHORISATION_CONSUMED
+PASS  (c) protected system still executed it exactly once
+PASS  (c) sealed envelope verifies end to end
+   (c) receipts:
+     mandate          APEX-NTR-8E97D901848E9ADC
+     proposal         APEX-NTR-DA2A91ED919F69B9
+     policy_decision  APEX-NTR-1E122233AC9C5450
+     approval         APEX-NTR-A1181FBBBF190291
+     authorisation    APEX-NTR-9F3BC65206449A38
+     execution        APEX-NTR-042F7A6AE08DA089
+     settlement       APEX-NTR-25BF034355EA378D
+     outcome          APEX-NTR-17470D1D8084CF9E
+PASS  batched metering reconciles (every metered call ledgered exactly once)
+   metering: ledgered=21 receipts=21 local_fallback=0
+
+FIREBREAK DEMO RESULT: ALL CHECKS PASSED

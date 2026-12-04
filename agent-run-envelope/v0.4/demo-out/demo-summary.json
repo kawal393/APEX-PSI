@@ -1,0 +1,62 @@
+{
+  "(a) ALLOW issued a one-time authorisation in the same call": true,
+  "(a) AUD 800 inside mandate: gate ALLOW/WITHIN_MANDATE": true,
+  "(a) envelope states kept separate: authorised/executed/settled": true,
+  "(a) execution ran through the gateway and settled": true,
+  "(a) protected system executed exactly once": true,
+  "(a) sealed envelope verifies (gateway verify + local verify_envelope_v4 with door checks)": true,
+  "(b) AUD 7,500 over the limit: gate DENY/AMOUNT_OVER_LIMIT": true,
+  "(b) DENY issued NO authorisation": true,
+  "(b) THE GATE HELD: protected system never executed the denied action": true,
+  "(b) denied envelope terminates at policy_decision": true,
+  "(b) the DENIAL is sealed and the envelope verifies": true,
+  "(c) AUD 3,200 above the approval threshold: gate REQUIRE_APPROVAL/APPROVAL_REQUIRED": true,
+  "(c) approval issued the one-time authorisation": true,
+  "(c) approved action executed and settled": true,
+  "(c) no authorisation before approval": true,
+  "(c) principal's signed approval accepted (bound to the exact proposal)": true,
+  "(c) protected system still executed it exactly once": true,
+  "(c) replaying the spent authorisation under a new key is refused AUTHORISATION_CONSUMED": true,
+  "(c) sealed envelope verifies end to end": true,
+  "batched metering reconciles (every metered call ledgered exactly once)": true,
+  "fake protected payments system starts (spawned by the demo)": true,
+  "firebreak gateway service v0.4 starts (spawned by the demo)": true,
+  "institution_id": "inst-5afbaa2f3a88",
+  "mandate signed by the principal (Ed25519)": true,
+  "metering": {
+    "distinct_seqs": 21,
+    "ledgered": 21,
+    "local_fallback": 0,
+    "ok": true,
+    "queued": 0,
+    "receipts": 21,
+    "unique_receipts": 21
+  },
+  "principal registered into the SIGNED registry via the gateway": true,
+  "protected system refuses a direct call with no gateway credential (401)": true,
+  "receipts_a": {
+    "authorisation": "APEX-NTR-CD61AED7287767EC",
+    "execution": "APEX-NTR-9A07B558CFF80E65",
+    "mandate": "APEX-NTR-7A5ABD07E378B50A",
+    "outcome": "APEX-NTR-23E79A454850113A",
+    "policy_decision": "APEX-NTR-B87C51C543F10C5E",
+    "proposal": "APEX-NTR-1C4AA292F55FB391",
+    "settlement": "APEX-NTR-DCD9370940AA4D27"
+  },
+  "receipts_b": {
+    "mandate": "APEX-NTR-5E9AF90B47093D70",
+    "policy_decision": "APEX-NTR-F27A9824626DFAC0",
+    "proposal": "APEX-NTR-30F5AB60BA47D435"
+  },
+  "receipts_c": {
+    "approval": "APEX-NTR-A1181FBBBF190291",
+    "authorisation": "APEX-NTR-9F3BC65206449A38",
+    "execution": "APEX-NTR-042F7A6AE08DA089",
+    "mandate": "APEX-NTR-8E97D901848E9ADC",
+    "outcome": "APEX-NTR-17470D1D8084CF9E",
+    "policy_decision": "APEX-NTR-1E122233AC9C5450",
+    "proposal": "APEX-NTR-DA2A91ED919F69B9",
+    "settlement": "APEX-NTR-25BF034355EA378D"
+  },
+  "test institution registered": true
+}

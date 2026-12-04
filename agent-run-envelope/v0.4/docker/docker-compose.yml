@@ -1,0 +1,38 @@
+# Firebreak v0.4 — private deployment.
+#
+#   cd agent-run-envelope/v0.4/docker
+#   docker compose up --build
+#
+# One container runs both processes (the fake protected payments
+# system stands in for YOUR protected backend — see README.md for
+# how a real deployment replaces it). Both services bind 127.0.0.1
+# in code, deliberately: the gateway is the only door, and it is a
+# loopback door. Host networking is what makes those loopback
+# ports reachable on the host; on a server, put a TLS-terminating
+# reverse proxy you control in front of port 8797 instead of
+# exposing it.
+services:
+  firebreak:
+    build:
+      context: ../../..
+      dockerfile: v0.4/docker/Dockerfile
+    image: firebreak-gateway:0.4
+    container_name: firebreak-gateway
+    network_mode: host
+    environment:
+      # Optional. If unset, a random credential is generated on
+      # first run and stored in the state volume. NEVER commit a
+      # real value; prefer a secrets manager or an untracked .env.
+      APEX_PROTECTED_CREDENTIAL: "${APEX_PROTECTED_CREDENTIAL:-}"
+      FIREBREAK_STATE_DIR: /app/state
+      PROTECTED_PORT: "8796"
+      GATEWAY_PORT: "8797"
+    volumes:
+      # Envelopes, signed registries, authorisation records, the
+      # operator key and the protected credential live here.
+      # Protect this volume like a key and back it up.
+      - firebreak-state:/app/state
+    restart: unless-stopped
+
+volumes:
+  firebreak-state:

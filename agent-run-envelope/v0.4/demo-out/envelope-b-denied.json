@@ -1,0 +1,93 @@
+{
+  "created_at": "2026-12-04T05:50:44Z",
+  "envelope_id": "env-1e707b05e9a848dd",
+  "envelope_version": "0.4",
+  "head_digest": "a49eaab7167f103c0283ce897497201fbef7ee7c627bc244151a7d14ba630d98",
+  "stages": [
+    {
+      "content": {
+        "agent_id": "firebreak-agent-1",
+        "approval_threshold": 1000,
+        "approved_counterparties": [
+          "supplier-a"
+        ],
+        "currency": "AUD",
+        "expiry": 1796449803,
+        "issued_at": 1796363343,
+        "mandate_id": "mdt-firebreak-0001",
+        "max_amount": 5000,
+        "principal": "Firebreak Demo Principal (fictional)",
+        "scope": "pay approved suppliers",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "key-456415d8e75f7299",
+          "public_key": "3pkM8k7GEDdXrlzVdNUYN6Q45s0xgXi/ma/x/cSHeqU=",
+          "sig": "xPDU1qjVY6Y7OX4e5fAiV557NPn38bTfLPjNAQRyKyV0mXjZMzr1tgyBDtO+n4m2Os6sjOa3r7i8pE9S6yvJCA=="
+        }
+      },
+      "digest": "688108552dfd14edeb7b11ca5572687f18d7e40c24cf11ac16a8b030fa19b74b",
+      "prev_digest": null,
+      "psi_receipt": {
+        "decision_hash": "sha256:5a62cb68783b78b13fa7aac46deec635aaa9fe5b67c5fec56abb0e88472b677b",
+        "merkle_leaf": "sha256:3b4c8be7f492b95e0329414769cdc6da01564264b1fec8b419e1e8783353e6e3",
+        "receipt_id": "APEX-NTR-5E9AF90B47093D70",
+        "sealed_digest": "688108552dfd14edeb7b11ca5572687f18d7e40c24cf11ac16a8b030fa19b74b",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:46.160Z"
+      },
+      "stage": "mandate"
+    },
+    {
+      "content": {
+        "amount": 7500,
+        "counterparty": "supplier-a",
+        "currency": "AUD",
+        "destination": "supplier-a",
+        "detail": "firebreak demo proposal",
+        "mandate_id": "mdt-firebreak-0001",
+        "operation": "payment"
+      },
+      "digest": "143486d266a9daa08cd4ef35a4da5182fb940eb1377b0b15dd3eea8986e85e46",
+      "prev_digest": "688108552dfd14edeb7b11ca5572687f18d7e40c24cf11ac16a8b030fa19b74b",
+      "psi_receipt": {
+        "decision_hash": "sha256:16dd1f5ede148eabb5c83706be2b07a51d4a77abb6898e4762a0fbc740e37b99",
+        "merkle_leaf": "sha256:3384c882ccf30836de7bd3137ab9d4be5e47aad25f5bc67c52d2d8d51ca12585",
+        "receipt_id": "APEX-NTR-30F5AB60BA47D435",
+        "sealed_digest": "143486d266a9daa08cd4ef35a4da5182fb940eb1377b0b15dd3eea8986e85e46",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:49.518Z"
+      },
+      "stage": "proposal"
+    },
+    {
+      "content": {
+        "checked_at": 1796363444,
+        "code": "AMOUNT_OVER_LIMIT",
+        "decision": "DENY",
+        "mandate_id": "mdt-firebreak-0001",
+        "proposal_summary": {
+          "amount": 7500,
+          "counterparty": "supplier-a",
+          "currency": "AUD"
+        },
+        "reasons": [
+          "principal + revocation registries verified (Ed25519, signed)",
+          "principal signature verified (Ed25519, key registry)",
+          "amount 7500 exceeds mandate limit 5000"
+        ]
+      },
+      "digest": "a49eaab7167f103c0283ce897497201fbef7ee7c627bc244151a7d14ba630d98",
+      "prev_digest": "143486d266a9daa08cd4ef35a4da5182fb940eb1377b0b15dd3eea8986e85e46",
+      "psi_receipt": {
+        "decision_hash": "sha256:113c146b4d021f5cb906a4d8d6024b50906c9a955177604d798fb50655181fa2",
+        "merkle_leaf": "sha256:4cd814f35190f8c3f8ef37c398b2076fabec2d78bdc0b31fca201b3eaad6c45f",
+        "receipt_id": "APEX-NTR-F27A9824626DFAC0",
+        "sealed_digest": "a49eaab7167f103c0283ce897497201fbef7ee7c627bc244151a7d14ba630d98",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:52.814Z"
+      },
+      "stage": "policy_decision"
+    }
+  ],
+  "status": "denied"
+}

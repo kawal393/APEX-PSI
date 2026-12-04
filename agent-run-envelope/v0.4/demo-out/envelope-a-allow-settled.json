@@ -1,0 +1,187 @@
+{
+  "created_at": "2026-12-04T05:50:04Z",
+  "envelope_id": "env-7d97cbfb854143e8",
+  "envelope_version": "0.4",
+  "head_digest": "052a1bf3e13a8a80a8b2c056d2dd0285444afbdfaf6c684c35dad3e9c11e64f0",
+  "stages": [
+    {
+      "content": {
+        "agent_id": "firebreak-agent-1",
+        "approval_threshold": 1000,
+        "approved_counterparties": [
+          "supplier-a"
+        ],
+        "currency": "AUD",
+        "expiry": 1796449803,
+        "issued_at": 1796363343,
+        "mandate_id": "mdt-firebreak-0001",
+        "max_amount": 5000,
+        "principal": "Firebreak Demo Principal (fictional)",
+        "scope": "pay approved suppliers",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "key-456415d8e75f7299",
+          "public_key": "3pkM8k7GEDdXrlzVdNUYN6Q45s0xgXi/ma/x/cSHeqU=",
+          "sig": "xPDU1qjVY6Y7OX4e5fAiV557NPn38bTfLPjNAQRyKyV0mXjZMzr1tgyBDtO+n4m2Os6sjOa3r7i8pE9S6yvJCA=="
+        }
+      },
+      "digest": "688108552dfd14edeb7b11ca5572687f18d7e40c24cf11ac16a8b030fa19b74b",
+      "prev_digest": null,
+      "psi_receipt": {
+        "decision_hash": "sha256:ee0dc2aa74af9c56f65997dd92e65c2d2c5abc3f5e91f0738d03e205f9a5bb05",
+        "merkle_leaf": "sha256:e8319f8668f5be59c3d927a210bd8d3a2201119d8a6a0047990c2b733df72025",
+        "receipt_id": "APEX-NTR-7A5ABD07E378B50A",
+        "sealed_digest": "688108552dfd14edeb7b11ca5572687f18d7e40c24cf11ac16a8b030fa19b74b",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:07.705Z"
+      },
+      "stage": "mandate"
+    },
+    {
+      "content": {
+        "amount": 800,
+        "counterparty": "supplier-a",
+        "currency": "AUD",
+        "destination": "supplier-a",
+        "detail": "firebreak demo proposal",
+        "mandate_id": "mdt-firebreak-0001",
+        "operation": "payment"
+      },
+      "digest": "498145492b9b817f415aae354bce2a6486bafe67ee0c9529757c362612c18fe9",
+      "prev_digest": "688108552dfd14edeb7b11ca5572687f18d7e40c24cf11ac16a8b030fa19b74b",
+      "psi_receipt": {
+        "decision_hash": "sha256:1c790cab59a101ac1170ede1439966755abc26dc238486599c0d0c868271a40c",
+        "merkle_leaf": "sha256:d495b70d6add5773818587ddc30a17c89550223f75f5186f779810c9dca0dd23",
+        "receipt_id": "APEX-NTR-1C4AA292F55FB391",
+        "sealed_digest": "498145492b9b817f415aae354bce2a6486bafe67ee0c9529757c362612c18fe9",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:10.488Z"
+      },
+      "stage": "proposal"
+    },
+    {
+      "content": {
+        "checked_at": 1796363404,
+        "code": "WITHIN_MANDATE",
+        "decision": "ALLOW",
+        "mandate_id": "mdt-firebreak-0001",
+        "proposal_summary": {
+          "amount": 800,
+          "counterparty": "supplier-a",
+          "currency": "AUD"
+        },
+        "reasons": [
+          "principal + revocation registries verified (Ed25519, signed)",
+          "principal signature verified (Ed25519, key registry)",
+          "within amount limit, approved counterparty, mandate live and unrevoked"
+        ]
+      },
+      "digest": "6e7fd45d0b4d75eed7223f20bc7b148439d2b4b448127060026850c0397dc867",
+      "prev_digest": "498145492b9b817f415aae354bce2a6486bafe67ee0c9529757c362612c18fe9",
+      "psi_receipt": {
+        "decision_hash": "sha256:e548db25a213b8bb085405b30f9e9dd41eb09361727a69cd5b518f530589f7a5",
+        "merkle_leaf": "sha256:b8669a457b7117bef1f3ca87000fc5768f1b610e82f1cbbae03a2c49d79843c0",
+        "receipt_id": "APEX-NTR-B87C51C543F10C5E",
+        "sealed_digest": "6e7fd45d0b4d75eed7223f20bc7b148439d2b4b448127060026850c0397dc867",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:13.154Z"
+      },
+      "stage": "policy_decision"
+    },
+    {
+      "content": {
+        "authorisation_id": "auth-8a2abcea91ee4db3",
+        "binding": {
+          "amount": 800,
+          "counterparty": "supplier-a",
+          "currency": "AUD",
+          "destination": "supplier-a",
+          "mandate_id": "mdt-firebreak-0001",
+          "operation": "payment"
+        },
+        "binding_digest": "68f6c7f95d11a250648e74a1c5e8805ecb55f2ce3db1c24b310cc4f29b978670",
+        "envelope_id": "env-7d97cbfb854143e8",
+        "expires_at": 1796363524,
+        "issued_at": 1796363404,
+        "single_use": true
+      },
+      "digest": "f97f1cc73188d8154fff25a36513e715eeadae7ee31c7c9f843d39b41cb67860",
+      "prev_digest": "6e7fd45d0b4d75eed7223f20bc7b148439d2b4b448127060026850c0397dc867",
+      "psi_receipt": {
+        "decision_hash": "sha256:03163d900cb3e3e3bb24e7dd4c152aecc92c78706e6a3cebff4b1f40ba22dd3f",
+        "merkle_leaf": "sha256:0c2a7b326206718017551b4c32b5ce419366db255535d62327269fe5f2411c33",
+        "receipt_id": "APEX-NTR-CD61AED7287767EC",
+        "sealed_digest": "f97f1cc73188d8154fff25a36513e715eeadae7ee31c7c9f843d39b41cb67860",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:15.814Z"
+      },
+      "stage": "authorisation"
+    },
+    {
+      "content": {
+        "authorisation_id": "auth-8a2abcea91ee4db3",
+        "error": null,
+        "executed_at": 1796363404,
+        "execution_id": "pex-e022c7a34446",
+        "idempotency_key": "demo-a-1",
+        "protected_system": "fake-protected-payments (simulation)",
+        "status": "executed"
+      },
+      "digest": "163bf1255931961e4f029c7e7932c7871eda771893a32e26690255ab34fbe57f",
+      "prev_digest": "f97f1cc73188d8154fff25a36513e715eeadae7ee31c7c9f843d39b41cb67860",
+      "psi_receipt": {
+        "decision_hash": "sha256:9974ca05fd1b62cd22b0edea6000b3fe4ceda93aebe985450a5018bf910d3e78",
+        "merkle_leaf": "sha256:fb401946ba0fd1a270d09c2db649e2fcd49b8097acfc03837511b832215b0c92",
+        "receipt_id": "APEX-NTR-9A07B558CFF80E65",
+        "sealed_digest": "163bf1255931961e4f029c7e7932c7871eda771893a32e26690255ab34fbe57f",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:18.521Z"
+      },
+      "stage": "execution"
+    },
+    {
+      "content": {
+        "amount": 800,
+        "currency": "AUD",
+        "method": "protected-system-confirmation",
+        "note": "settlement state as reported by the (fake) protected system; live x402 settlement remains a stub",
+        "recorded_at": 1796363404,
+        "settlement_ref": "pay-fee966ed2239",
+        "status": "settled"
+      },
+      "digest": "67608bd315ce45332badceec436459c088caef699c5465a2163034964f40782f",
+      "prev_digest": "163bf1255931961e4f029c7e7932c7871eda771893a32e26690255ab34fbe57f",
+      "psi_receipt": {
+        "decision_hash": "sha256:91cf9dca0e9aea1fcf70fc183b09c5a60f13da4af6aec716a15f3b80676cab7a",
+        "merkle_leaf": "sha256:902bfd4ae83f03221ea73bfe074985b823106997d7fe15ac4fe4386a99087d21",
+        "receipt_id": "APEX-NTR-DCD9370940AA4D27",
+        "sealed_digest": "67608bd315ce45332badceec436459c088caef699c5465a2163034964f40782f",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:21.266Z"
+      },
+      "stage": "settlement"
+    },
+    {
+      "content": {
+        "authorisation_state": "consumed",
+        "detail": "operation executed; settlement confirmed by the protected system",
+        "execution_state": "executed",
+        "recorded_at": 1796363404,
+        "settlement_state": "settled",
+        "status": "completed"
+      },
+      "digest": "052a1bf3e13a8a80a8b2c056d2dd0285444afbdfaf6c684c35dad3e9c11e64f0",
+      "prev_digest": "67608bd315ce45332badceec436459c088caef699c5465a2163034964f40782f",
+      "psi_receipt": {
+        "decision_hash": "sha256:0498dc2a6a5d72bf53f4ba717957275ce6d44b318bb0930ea66e313a7f53422b",
+        "merkle_leaf": "sha256:7716ccd0429dfff3e6f7df1165f6a2994197e9e1271cd2a2e9fcf4f97bb367a4",
+        "receipt_id": "APEX-NTR-23E79A454850113A",
+        "sealed_digest": "052a1bf3e13a8a80a8b2c056d2dd0285444afbdfaf6c684c35dad3e9c11e64f0",
+        "source": "public-door",
+        "timestamp": "2026-12-04T05:50:24.231Z"
+      },
+      "stage": "outcome"
+    }
+  ],
+  "status": "completed"
+}
