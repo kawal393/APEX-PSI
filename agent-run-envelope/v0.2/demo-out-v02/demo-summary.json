@@ -1,0 +1,44 @@
+{
+  "(a) gate ALLOW inside the mandate": true,
+  "(a) independent verification: digests recomputed + every leaf confirmed at the door": true,
+  "(b) denied envelope terminates at policy_decision (no action taken)": true,
+  "(b) gate DENY outside the mandate (over limit)": true,
+  "(b) independent verification: denial sealed, chain recomputes, leaves confirmed": true,
+  "gateway service starts (spawned by the demo itself)": true,
+  "institution_id": "inst-1656df5d966b",
+  "mandate signed by the principal (Ed25519)": true,
+  "programme metering: this institution's uses counted, each with a door receipt": true,
+  "receipts_a": [
+    "APEX-NTR-C523AFEB531D937F",
+    "APEX-NTR-AD985B9421E637A4",
+    "APEX-NTR-026BDCC44B534F8D",
+    "APEX-NTR-4235EF4C09A42B1A",
+    "APEX-NTR-31A68D2CD90E15E8",
+    "APEX-NTR-95CB46CB3E059CE4"
+  ],
+  "receipts_b": [
+    "APEX-NTR-2858C2704FDF33FA",
+    "APEX-NTR-43AA5941115E6CA0",
+    "APEX-NTR-94538174FCD5B355"
+  ],
+  "test institution registered": true,
+  "usage": {
+    "calls": 12,
+    "local_fallback": 0,
+    "name": "Stranger Demo Health Pty Ltd (fictional)",
+    "receipt_ids": [
+      "APEX-NTR-E60B1B12C65BE447",
+      "APEX-NTR-1FE05945B77C98D1",
+      "APEX-NTR-11DAD12F88B82A13",
+      "APEX-NTR-0AE84E79C4A3DB3B",
+      "APEX-NTR-9520B22BA9176A6F",
+      "APEX-NTR-CD4EA236E075D119",
+      "APEX-NTR-BD2EE7AD600E7B3A",
+      "APEX-NTR-911FFD0ACFBAEBB5",
+      "APEX-NTR-3DF841C5EF1765AF",
+      "APEX-NTR-77852EAB7F368D04",
+      "APEX-NTR-6D2108F1CE8A23E0",
+      "APEX-NTR-A9F01D596963F64B"
+    ]
+  }
+}

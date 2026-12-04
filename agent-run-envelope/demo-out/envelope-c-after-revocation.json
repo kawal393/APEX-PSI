@@ -1,0 +1,84 @@
+{
+  "created_at": "2026-12-03T07:45:35Z",
+  "envelope_id": "env-250d8543e1574424",
+  "envelope_version": "0.1",
+  "head_digest": "83c381e7a11c2c56576115ca6fe0d24f5a175ecf3a96400bf0000bcbad8089f3",
+  "stages": [
+    {
+      "content": {
+        "agent_id": "demo-agent-1",
+        "approved_counterparties": [
+          "supplier-a",
+          "supplier-b"
+        ],
+        "currency": "AUD",
+        "expiry": 1796370281,
+        "issued_at": 1796280281,
+        "mandate_id": "mdt-demo-0001",
+        "max_amount": 5000,
+        "principal": "Kawaljeet Singh (demo principal)",
+        "scope": "purchase cloud compute credits"
+      },
+      "digest": "5b3c39aaa9eca0f16f5676aebc084f4435a260d9fadbe6064a5769c1c0aa136c",
+      "prev_digest": null,
+      "psi_receipt": {
+        "decision_hash": "sha256:889712d0c3d5615ae0509f1105e6ccf5fc7b9b9c8275f63f2df6ced72fa42a64",
+        "merkle_leaf": "sha256:0062d3332ba95ad8b95f699a2d0682d0a5304a76e09d79cb910712b5997fedd7",
+        "receipt_id": "APEX-NTR-D528BDAB86AE5E07",
+        "sealed_digest": "5b3c39aaa9eca0f16f5676aebc084f4435a260d9fadbe6064a5769c1c0aa136c",
+        "source": "public-door",
+        "timestamp": "2026-12-03T07:45:38.025Z"
+      },
+      "stage": "mandate"
+    },
+    {
+      "content": {
+        "amount": 3200,
+        "counterparty": "supplier-a",
+        "currency": "AUD",
+        "description": "buy compute credits from supplier-a",
+        "mandate_id": "mdt-demo-0001",
+        "requested_at": 1796283881
+      },
+      "digest": "e57cd9c6dae63cde63dfc91e12e6f361a0c5f13c1c525c19e2a5d1c60262e569",
+      "prev_digest": "5b3c39aaa9eca0f16f5676aebc084f4435a260d9fadbe6064a5769c1c0aa136c",
+      "psi_receipt": {
+        "decision_hash": "sha256:53e4f1b1777e731108bbccd7f6225f298a7a9f236af2a4f53da86eb6cf99833e",
+        "merkle_leaf": "sha256:6cc8e4c0e566d43cd2af6d20d650ae37dff1ad6a68bd5932740d26c791950c5c",
+        "receipt_id": "APEX-NTR-CB69D3B20E90F5D5",
+        "sealed_digest": "e57cd9c6dae63cde63dfc91e12e6f361a0c5f13c1c525c19e2a5d1c60262e569",
+        "source": "public-door",
+        "timestamp": "2026-12-03T07:45:42.545Z"
+      },
+      "stage": "proposal"
+    },
+    {
+      "content": {
+        "checked_at": 1796283881,
+        "code": "MANDATE_REVOKED",
+        "decision": "DENY",
+        "mandate_id": "mdt-demo-0001",
+        "proposal_summary": {
+          "amount": 3200,
+          "counterparty": "supplier-a",
+          "currency": "AUD"
+        },
+        "reasons": [
+          "mandate mdt-demo-0001 is in the revocation registry"
+        ]
+      },
+      "digest": "83c381e7a11c2c56576115ca6fe0d24f5a175ecf3a96400bf0000bcbad8089f3",
+      "prev_digest": "e57cd9c6dae63cde63dfc91e12e6f361a0c5f13c1c525c19e2a5d1c60262e569",
+      "psi_receipt": {
+        "decision_hash": "sha256:6cf381504376b147910792d80f00ed1424be16b502bed85e94697cabd1d093d9",
+        "merkle_leaf": "sha256:9eabfa6870c9d3e6c1672f25887fe94b22e799074ca0a3fbb14afdb7943a8466",
+        "receipt_id": "APEX-NTR-655AC8CA3D3CB493",
+        "sealed_digest": "83c381e7a11c2c56576115ca6fe0d24f5a175ecf3a96400bf0000bcbad8089f3",
+        "source": "public-door",
+        "timestamp": "2026-12-03T07:45:46.479Z"
+      },
+      "stage": "policy_decision"
+    }
+  ],
+  "status": "denied"
+}

@@ -1,0 +1,1 @@
+{"description":"Thin TypeScript SDK for the local APEX Agent Run Envelope gateway service. Local only — not published.","main":"index.ts","name":"apex-envelope-sdk","private":true,"scripts":{"smoke":"node smoke.ts"},"type":"module","version":"0.2.0"}

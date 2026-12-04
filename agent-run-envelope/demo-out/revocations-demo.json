@@ -1,0 +1,8 @@
+{
+  "revoked": {
+    "mdt-demo-0001": {
+      "reason": "demo revocation proof",
+      "revoked_at": 1796283935
+    }
+  }
+}

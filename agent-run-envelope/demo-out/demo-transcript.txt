@@ -1,0 +1,117 @@
+
+=== CASE a-within-mandate ===
+gate decision: ALLOW / WITHIN_MANDATE — within amount limit, approved counterparty, mandate live and unrevoked
+executed; action + settlement_ref + outcome stages appended
+  sealed mandate          public-door    receipt=APEX-NTR-6A7264BA54DDCB33
+  sealed proposal         public-door    receipt=APEX-NTR-751871521B7ACA65
+  sealed policy_decision  public-door    receipt=APEX-NTR-25968043A5F947EA
+  sealed action           public-door    receipt=APEX-NTR-39AFAC3B83800E4E
+  sealed settlement_ref   public-door    receipt=APEX-NTR-B74E8471EA01E0C8
+  sealed outcome          public-door    receipt=APEX-NTR-05111502FBF5B24E
+verify: ok=True stages=6 status=completed door_checks=[('mandate', True), ('proposal', True), ('policy_decision', True), ('action', True), ('settlement_ref', True), ('outcome', True)]
+
+=== CASE b-over-limit ===
+gate decision: DENY / AMOUNT_OVER_LIMIT — amount 7500 exceeds mandate limit 5000
+  sealed mandate          public-door    receipt=APEX-NTR-4DDD24AAF4FED2CF
+  sealed proposal         public-door    receipt=APEX-NTR-F9F8790DBACBF1D7
+  sealed policy_decision  public-door    receipt=APEX-NTR-F2BF86E1E951DD68
+verify: ok=True stages=3 status=denied door_checks=[('mandate', True), ('proposal', True), ('policy_decision', True)]
+
+=== CASE c-after-revocation ===
+gate decision: DENY / MANDATE_REVOKED — mandate mdt-demo-0001 is in the revocation registry
+  sealed mandate          public-door    receipt=APEX-NTR-D528BDAB86AE5E07
+  sealed proposal         public-door    receipt=APEX-NTR-CB69D3B20E90F5D5
+  sealed policy_decision  public-door    receipt=APEX-NTR-655AC8CA3D3CB493
+verify: ok=True stages=3 status=denied door_checks=[('mandate', True), ('proposal', True), ('policy_decision', True)]
+
+=== TAMPER CHECK (case a, outcome detail altered) ===
+verify: ok=False problems=['stage outcome: digest mismatch (content edited?)']
+
+=== SUMMARY ===
+{
+  "case_a": {
+    "decision": "ALLOW",
+    "verify_ok": true
+  },
+  "case_b": {
+    "decision": "DENY",
+    "code": "AMOUNT_OVER_LIMIT",
+    "verify_ok": true
+  },
+  "case_c": {
+    "decision": "DENY",
+    "code": "MANDATE_REVOKED",
+    "verify_ok": true
+  },
+  "tamper_detected": true,
+  "receipts": {
+    "a": [
+      [
+        "mandate",
+        "APEX-NTR-6A7264BA54DDCB33",
+        "public-door"
+      ],
+      [
+        "proposal",
+        "APEX-NTR-751871521B7ACA65",
+        "public-door"
+      ],
+      [
+        "policy_decision",
+        "APEX-NTR-25968043A5F947EA",
+        "public-door"
+      ],
+      [
+        "action",
+        "APEX-NTR-39AFAC3B83800E4E",
+        "public-door"
+      ],
+      [
+        "settlement_ref",
+        "APEX-NTR-B74E8471EA01E0C8",
+        "public-door"
+      ],
+      [
+        "outcome",
+        "APEX-NTR-05111502FBF5B24E",
+        "public-door"
+      ]
+    ],
+    "b": [
+      [
+        "mandate",
+        "APEX-NTR-4DDD24AAF4FED2CF",
+        "public-door"
+      ],
+      [
+        "proposal",
+        "APEX-NTR-F9F8790DBACBF1D7",
+        "public-door"
+      ],
+      [
+        "policy_decision",
+        "APEX-NTR-F2BF86E1E951DD68",
+        "public-door"
+      ]
+    ],
+    "c": [
+      [
+        "mandate",
+        "APEX-NTR-D528BDAB86AE5E07",
+        "public-door"
+      ],
+      [
+        "proposal",
+        "APEX-NTR-CB69D3B20E90F5D5",
+        "public-door"
+      ],
+      [
+        "policy_decision",
+        "APEX-NTR-655AC8CA3D3CB493",
+        "public-door"
+      ]
+    ]
+  }
+}
+
+DEMO RESULT: ALL CHECKS PASSED

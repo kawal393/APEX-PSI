@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "stage": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "description": "Stage payload. Per-stage shapes are defined in SPEC.md \u00a73 and enforced by envelope.py.",
+          "type": "object"
+        },
+        "digest": {
+          "description": "SHA-256 over the canonical JSON of {stage, content, prev_digest} \u2014 see SPEC.md \u00a72.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "prev_digest": {
+          "description": "Digest of the previous stage; null for the first (mandate) stage.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "psi_receipt": {
+          "description": "APEX PSI seal of this stage's digest record; null until sealed.",
+          "properties": {
+            "decision_hash": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "merkle_leaf": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "receipt_id": {
+              "type": "string"
+            },
+            "sealed_digest": {
+              "description": "The stage digest that was sealed (equals this stage's digest).",
+              "type": "string"
+            },
+            "source": {
+              "enum": [
+                "public-door",
+                "local-fallback"
+              ],
+              "type": "string"
+            },
+            "timestamp": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "source",
+            "receipt_id",
+            "sealed_digest"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "stage": {
+          "enum": [
+            "mandate",
+            "proposal",
+            "policy_decision",
+            "action",
+            "settlement_ref",
+            "outcome"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage",
+        "content",
+        "prev_digest",
+        "digest",
+        "psi_receipt"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://apex-psi.local/agent-run-envelope/0.2/envelope.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A hash-chained, PSI-sealed record of one consequential agent run: mandate, proposal, policy_decision, action, settlement_ref, outcome. See SPEC.md. v0.2: the mandate stage content additionally carries an Ed25519 `signature` block, verified by the gate against a principal key registry before any term is evaluated (see v0.2/SPEC-V02-ADDENDUM.md).",
+  "properties": {
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "envelope_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "envelope_version": {
+      "const": "0.3"
+    },
+    "head_digest": {
+      "description": "Digest of the last stage in the chain; equals stages[-1].digest.",
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "stages": {
+      "description": "Stages appear in the fixed order mandate, proposal, policy_decision, then \u2014 only after an ALLOW decision \u2014 action, settlement_ref, outcome. A denied envelope ends at policy_decision.",
+      "items": {
+        "$ref": "#/$defs/stage"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "status": {
+      "description": "open = stages still being appended; allowed = gate passed, execution pending; denied = gate blocked the action (terminal); completed = action + settlement + outcome recorded (terminal).",
+      "enum": [
+        "open",
+        "allowed",
+        "denied",
+        "completed"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "envelope_version",
+    "envelope_id",
+    "created_at",
+    "status",
+    "stages",
+    "head_digest"
+  ],
+  "title": "APEX PSI Agent Run Envelope",
+  "type": "object"
+}

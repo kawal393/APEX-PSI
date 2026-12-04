@@ -1,0 +1,92 @@
+{
+  "created_at": "2026-12-04T01:36:51Z",
+  "envelope_id": "env-3115277509384962",
+  "envelope_version": "0.3",
+  "head_digest": "5af5787bde994cf2ebc59bc9526eea907ef0a4a9b7d9e3274c71a706f934877c",
+  "stages": [
+    {
+      "content": {
+        "agent_id": "wall-agent-1",
+        "approved_counterparties": [
+          "supplier-a",
+          "supplier-b"
+        ],
+        "currency": "AUD",
+        "expiry": 1796434577,
+        "issued_at": 1796348117,
+        "mandate_id": "mdt-wall-0001",
+        "max_amount": 5000,
+        "principal": "Wall Demo Principal (fictional)",
+        "scope": "purchase cloud compute credits",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "key-b70d820eda34f0b2",
+          "public_key": "NdzsGfMnwHa6aTHsVhX2zb3puGsIBpAC1emNoaR4LIY=",
+          "sig": "eqZjcNIVEY8ei7m27JjkfQ+F2g3NnTDb3LwVuSkG6Og0sMN9kfI0UZUnTbaRRgl2OWnR3Fz4hUtdFFgy+gLkAQ=="
+        }
+      },
+      "digest": "e5498e764b177be8fb8b0c8ecfbda21038da34c0ae23652ca03c9ed539c00f14",
+      "prev_digest": null,
+      "psi_receipt": {
+        "decision_hash": "sha256:23aa5502b4c848f857ae7e6b21044158b6745db652bde3bdca365f31b9caaa99",
+        "merkle_leaf": "sha256:e12ab09afb8de8102f3452133b0e04aa581eab8ffc0df5c0182dd772efedfb7e",
+        "receipt_id": "APEX-NTR-0D71273B668EA1C9",
+        "sealed_digest": "e5498e764b177be8fb8b0c8ecfbda21038da34c0ae23652ca03c9ed539c00f14",
+        "source": "public-door",
+        "timestamp": "2026-12-04T01:37:36.584Z"
+      },
+      "stage": "mandate"
+    },
+    {
+      "content": {
+        "amount": 7500,
+        "counterparty": "supplier-a",
+        "currency": "AUD",
+        "description": "buy compute credits",
+        "mandate_id": "mdt-wall-0001",
+        "requested_at": 1796348211
+      },
+      "digest": "995e1da912b8a9934b245703a3a2b04d26a5ce8f234eb0c505ba2a353e32036f",
+      "prev_digest": "e5498e764b177be8fb8b0c8ecfbda21038da34c0ae23652ca03c9ed539c00f14",
+      "psi_receipt": {
+        "decision_hash": "sha256:e50ce095aee4b38d8a8b36d2f2b9d6637eaceb50de235af775fe615e493c7284",
+        "merkle_leaf": "sha256:b25db349037c653cbb5ccb9fbc23d724668ef8491985031aba1a147ca0e4309b",
+        "receipt_id": "APEX-NTR-71B7BB7D639C9AD4",
+        "sealed_digest": "995e1da912b8a9934b245703a3a2b04d26a5ce8f234eb0c505ba2a353e32036f",
+        "source": "public-door",
+        "timestamp": "2026-12-04T01:37:41.264Z"
+      },
+      "stage": "proposal"
+    },
+    {
+      "content": {
+        "checked_at": 1796348254,
+        "code": "AMOUNT_OVER_LIMIT",
+        "decision": "DENY",
+        "mandate_id": "mdt-wall-0001",
+        "proposal_summary": {
+          "amount": 7500,
+          "counterparty": "supplier-a",
+          "currency": "AUD"
+        },
+        "reasons": [
+          "principal + revocation registries verified (Ed25519, signed)",
+          "principal signature verified (Ed25519, key registry)",
+          "amount 7500 exceeds mandate limit 5000"
+        ]
+      },
+      "digest": "5af5787bde994cf2ebc59bc9526eea907ef0a4a9b7d9e3274c71a706f934877c",
+      "prev_digest": "995e1da912b8a9934b245703a3a2b04d26a5ce8f234eb0c505ba2a353e32036f",
+      "psi_receipt": {
+        "decision_hash": "sha256:fb11de93e9c44adebbcfa5b52aec969953cab49c092526cfb151b6fbbc89e702",
+        "merkle_leaf": "sha256:65174948a4f95d629b584306d4ba6d5982144830bea01b532d19662874d723bd",
+        "receipt_id": "APEX-NTR-33008E105C83D260",
+        "sealed_digest": "5af5787bde994cf2ebc59bc9526eea907ef0a4a9b7d9e3274c71a706f934877c",
+        "source": "public-door",
+        "timestamp": "2026-12-04T01:37:46.086Z"
+      },
+      "stage": "policy_decision"
+    }
+  ],
+  "status": "denied"
+}

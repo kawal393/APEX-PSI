@@ -1,0 +1,8 @@
+PASS  nested expiry conflict (SG-013 shape)      -> DENY/EXPIRY_CONFLICT (expected EXPIRY_CONFLICT)
+PASS  nested expiry agrees                       -> ALLOW/WITHIN_MANDATE (expected WITHIN_MANDATE)
+PASS  nested-only expiry, past                   -> DENY/MANDATE_EXPIRED (expected MANDATE_EXPIRED)
+PASS  expired mandate                            -> DENY/MANDATE_EXPIRED (expected MANDATE_EXPIRED)
+PASS  unapproved counterparty                    -> DENY/COUNTERPARTY_NOT_APPROVED (expected COUNTERPARTY_NOT_APPROVED)
+PASS  currency mismatch                          -> DENY/CURRENCY_MISMATCH (expected CURRENCY_MISMATCH)
+PASS  missing expiry                             -> DENY/EXPIRY_MISSING (expected EXPIRY_MISSING)
+ALL PASS

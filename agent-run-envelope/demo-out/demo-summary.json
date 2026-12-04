@@ -1,0 +1,85 @@
+{
+  "case_a": {
+    "decision": "ALLOW",
+    "verify_ok": true
+  },
+  "case_b": {
+    "decision": "DENY",
+    "code": "AMOUNT_OVER_LIMIT",
+    "verify_ok": true
+  },
+  "case_c": {
+    "decision": "DENY",
+    "code": "MANDATE_REVOKED",
+    "verify_ok": true
+  },
+  "tamper_detected": true,
+  "receipts": {
+    "a": [
+      [
+        "mandate",
+        "APEX-NTR-6A7264BA54DDCB33",
+        "public-door"
+      ],
+      [
+        "proposal",
+        "APEX-NTR-751871521B7ACA65",
+        "public-door"
+      ],
+      [
+        "policy_decision",
+        "APEX-NTR-25968043A5F947EA",
+        "public-door"
+      ],
+      [
+        "action",
+        "APEX-NTR-39AFAC3B83800E4E",
+        "public-door"
+      ],
+      [
+        "settlement_ref",
+        "APEX-NTR-B74E8471EA01E0C8",
+        "public-door"
+      ],
+      [
+        "outcome",
+        "APEX-NTR-05111502FBF5B24E",
+        "public-door"
+      ]
+    ],
+    "b": [
+      [
+        "mandate",
+        "APEX-NTR-4DDD24AAF4FED2CF",
+        "public-door"
+      ],
+      [
+        "proposal",
+        "APEX-NTR-F9F8790DBACBF1D7",
+        "public-door"
+      ],
+      [
+        "policy_decision",
+        "APEX-NTR-F2BF86E1E951DD68",
+        "public-door"
+      ]
+    ],
+    "c": [
+      [
+        "mandate",
+        "APEX-NTR-D528BDAB86AE5E07",
+        "public-door"
+      ],
+      [
+        "proposal",
+        "APEX-NTR-CB69D3B20E90F5D5",
+        "public-door"
+      ],
+      [
+        "policy_decision",
+        "APEX-NTR-655AC8CA3D3CB493",
+        "public-door"
+      ]
+    ]
+  }
+}

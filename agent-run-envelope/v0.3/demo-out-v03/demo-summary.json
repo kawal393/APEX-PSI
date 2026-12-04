@@ -1,0 +1,38 @@
+{
+  "(a) independent verification: digests recomputed + every leaf at the door": true,
+  "(a) inside mandate: tool reports executed=True": true,
+  "(a) the wrapped executor actually ran (exactly once)": true,
+  "(b) THE WALL HELD: executor never ran for the denied action": true,
+  "(b) denied envelope terminates at policy_decision (no action stage)": true,
+  "(b) independent verification: denial sealed, chain recomputes, leaves confirmed": true,
+  "(b) over limit: tool reports executed=False, DENY/AMOUNT_OVER_LIMIT": true,
+  "LangChain GatedActionTool constructed": true,
+  "batched metering reconciles exactly (N calls -> N ledgered, unique receipts)": true,
+  "gateway service v0.3 starts (spawned by the demo itself)": true,
+  "institution_id": "inst-3ae14ea87e08",
+  "mandate signed by the principal (Ed25519)": true,
+  "metering": {
+    "distinct_seqs": 13,
+    "ledgered": 13,
+    "local_fallback": 0,
+    "ok": true,
+    "queued": 0,
+    "receipts": 13,
+    "unique_receipts": 13
+  },
+  "principal registered into the SIGNED registry via the service": true,
+  "receipts_a": [
+    "APEX-NTR-F2256C23ACDE18DF",
+    "APEX-NTR-5B6CEE3FDCC15696",
+    "APEX-NTR-A65A07D01A2BEF6A",
+    "APEX-NTR-465FD27083BCF4DF",
+    "APEX-NTR-2DA8A9C7EC4A094F",
+    "APEX-NTR-0F1714E47FC14338"
+  ],
+  "receipts_b": [
+    "APEX-NTR-0D71273B668EA1C9",
+    "APEX-NTR-71B7BB7D639C9AD4",
+    "APEX-NTR-33008E105C83D260"
+  ],
+  "test institution registered": true
+}
