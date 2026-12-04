@@ -55,6 +55,7 @@ import Drafts from "./pages/Drafts";
 import Pilot from "./pages/Pilot";
 import AgentPaymentRecipe from "./pages/AgentPaymentRecipe";
 import FirebreakGate from "./pages/FirebreakGate";
+import Commence from "./pages/Commence";
 import Paper from "./pages/Paper";
 import Notary from "./pages/Notary";
 import Explorer from "./pages/Explorer";
@@ -242,6 +243,7 @@ const App = () => (
               <Route path="/pilot" element={<Pilot />} />
               <Route path="/recipe/agent-payment" element={<AgentPaymentRecipe />} />
               <Route path="/firebreak" element={<FirebreakGate />} />
+              <Route path="/commence" element={<Commence />} />
               <Route path="/paper" element={<Paper />} />
               <Route
                 path="/tribunal"

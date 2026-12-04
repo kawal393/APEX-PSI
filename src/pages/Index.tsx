@@ -124,6 +124,19 @@ const Index = () => {
               <p className="my-6 text-center text-xs font-mono uppercase tracking-widest">
                 <a href="/playground" className="text-gold underline underline-offset-4">Try it in 5 seconds — seal in your browser, no sign-up</a>
               </p>
+              <section className="mx-auto mb-10 max-w-3xl border border-border p-6 text-center">
+                <p className="text-xs tracking-widest text-primary mb-2">THE COMMENCEMENT LEDGER · ONE SEAT, EVERY LAW</p>
+                <h2 className="text-xl sm:text-2xl font-black uppercase mb-3">Seal it before your law starts.</h2>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Whether you are a company or an institution: select your country, select your act — Australia’s
+                  ADM disclosure, California and Colorado ADMT, India DPDP, the EU AI Act and more — and APEX PSI
+                  seals the state of things before your law commences. After the date, that record can never be
+                  recreated.
+                </p>
+                <a href="/commence" className="text-xs font-bold uppercase tracking-widest text-gold underline underline-offset-4">
+                  Find your act →
+                </a>
+              </section>
               <PlainLanguageIntro />
               <CoreDeclaration />
               <WhatItIsAndIsnt />
