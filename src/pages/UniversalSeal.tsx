@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -29,6 +30,7 @@ import SealCeremony from "@/components/seal/SealCeremony";
 import { createSHA256 } from "hash-wasm";
 import EngineLicenseGate, { useEngineLicence, readAcceptance } from "@/components/psi/EngineLicenseGate";
 import { buildSealEnvelope, PSI_SCHEMA_ID } from "@/lib/psi-schema";
+import { COMMENCEMENTS } from "@/data/commencements";
 
 const NOTARIZE_URL = "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/notarize";
 const VERIFY_URL = "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/verify-hash";
@@ -70,6 +72,12 @@ function kindIcon(type: string) {
 }
 
 const UniversalSeal = () => {
+  const [searchParams] = useSearchParams();
+  // Act context carried from /commence (?act=<id>): shown in a banner here and
+  // passed to the notarize call through its existing `context` field, which
+  // the endpoint includes in the sealed canonical payload.
+  const actParam = searchParams.get("act");
+  const actContext = actParam ? COMMENCEMENTS.find((c) => c.id === actParam) ?? null : null;
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string>("");
   const [result, setResult] = useState<SealResult | null>(null);
@@ -122,6 +130,19 @@ const UniversalSeal = () => {
           decision: `APEX_SEAL sha256:${hash}`,
           model_id: "apex.universal.seal",
           predicate: "APEX_TRUTH_PROTOCOL",
+          ...(actContext
+            ? {
+                context: {
+                  surface: "universal-seal",
+                  act_id: actContext.id,
+                  act: actContext.act,
+                  jurisdiction: actContext.region
+                    ? `${actContext.country} — ${actContext.region}`
+                    : actContext.country,
+                  commencement_date: actContext.commencementDate,
+                },
+              }
+            : {}),
         }),
       });
       const data = await res.json();
@@ -152,7 +173,7 @@ const UniversalSeal = () => {
       setBusy(false);
       setProgress("");
     }
-  }, [history]);
+  }, [history, actContext]);
 
   useEffect(() => {
     const el = dropRef.current;
@@ -291,13 +312,26 @@ async function apexSeal(file) {
         </div>
       </section>
 
-      {/* CEREMONY */}
-      <section className="container mx-auto max-w-6xl px-4 pt-12">
-        <SealCeremony />
-      </section>
-
-      {/* SEAL */}
+      {/* SEAL — the production sealing surface comes first */}
       <section id="seal" className="container mx-auto max-w-6xl px-4 py-12">
+        {actContext && (
+          <div className="mb-6 border border-primary/40 bg-primary/5 rounded-lg px-5 py-4">
+            <p className="text-sm md:text-base font-bold">
+              Sealing for: {actContext.act} — commences{" "}
+              {new Date(`${actContext.commencementDate}T00:00:00Z`).toLocaleDateString("en-AU", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {actContext.region ? `${actContext.country} · ${actContext.region}` : actContext.country}. This act
+              travels with your seal: its name, jurisdiction and commencement date are recorded in the sealed
+              statement's declared context.
+            </p>
+          </div>
+        )}
         <div className="grid lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2 p-6 bg-card/60 backdrop-blur-xl border-border">
             <div className="flex items-center gap-2 mb-4">
@@ -333,6 +367,11 @@ async function apexSeal(file) {
                 onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
               />
             </div>
+
+            <p className="text-[11px] font-mono text-muted-foreground mt-3">
+              Hosted free allowance: 20 seals per minute, 100 per day. Verification is always free; higher
+              volume is arranged directly.
+            </p>
 
             {result && (
               <div className="mt-6 grid md:grid-cols-[1fr_auto] gap-6 items-start">
@@ -408,6 +447,16 @@ async function apexSeal(file) {
             <div className="mt-4 pt-4 border-t border-border text-[10px] font-mono text-emerald-400">● APEX LEDGER LIVE</div>
           </Card>
         </div>
+      </section>
+
+      {/* CEREMONY — sandbox demonstration, subordinate to the production seal above */}
+      <section className="container mx-auto max-w-6xl px-4 pb-12 opacity-75">
+        <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground mb-3">
+          Demonstration only — local sandbox. The Ceremony below runs locally in your browser and is not a
+          production seal: nothing made there is recorded in the APEX ledger. For a record that holds, use the
+          Universal Seal above.
+        </p>
+        <SealCeremony />
       </section>
 
       {/* SYNC EVERYWHERE */}

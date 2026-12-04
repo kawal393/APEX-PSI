@@ -150,6 +150,10 @@ const ActPanel = ({ act }: { act: Commencement }) => {
         artefact on the checklist above there, and together they are this act's pack, built against the spec
         on this page.
       </p>
+      <p className="px-6 pb-2 text-[11px] text-muted-foreground">
+        One honest step on the seal surface: before your first seal, it asks you to accept the free Sealing
+        Engine Licence and choose personal or commercial use — one click, no account, no payment.
+      </p>
       <p className="px-6 pb-4 text-[11px] text-muted-foreground">{act.source}.</p>
     </div>
   );

@@ -5,6 +5,10 @@
 //   - "Vacant Monopoly Seats — Achievable in 1–2 Weeks" (AU ADM report)
 // No act, date or requirement in this file was invented. Where a report gives
 // a date as an estimate or an approximation, `dateNote` says so on the record.
+// All 13 dates were then verified against primary sources on 5 Dec 2026
+// (legislation, regulators, official gazettes/journals): 11 confirmed as
+// stated; the two wording corrections from that verification (BRSR Core,
+// EU AI Act) are carried in the entries below. No commencementDate changed.
 
 export interface Fulfilment {
   /** "defined" = the source report describes the act-specific artefact that
@@ -354,7 +358,7 @@ export const COMMENCEMENTS: Commencement[] = [
     act: "SEBI BRSR Core — first assurance for listed ranks 501–1,000 (FY 2026-27)",
     shortName: "BRSR Core first assurance",
     commencementDate: "2027-09-30",
-    dateNote: "Approximate: FY 2026-27 is the first-assurance year for ranks 501–1,000; assured filings land with annual reports by ~30 Sep 2027, per the research report.",
+    dateNote: "Approximate outer marker only — SEBI sets no single filing date. The duty attaches to FY 2026-27 (top 1,000 listed entities by market capitalisation; SEBI circular SEBI/HO/CFD/CFD-PoD-1/P/CIR/2025/42, 28 Mar 2025, glide path), and each company's assessed BRSR Core is filed with its own annual report, so filings land across 2027 — most by ~30 Sep 2027.",
     requires:
       "SEBI's phased BRSR Core assessment/assurance reaches the top 1,000 listed companies in FY 2026-27. Ranks 501–1,000 face first-time independent assurance of 49 KPIs across 9 attributes.",
     sealBefore:
@@ -411,11 +415,12 @@ export const COMMENCEMENTS: Commencement[] = [
   {
     id: "eu-ai-act-annex-iii",
     country: "European Union",
-    act: "EU AI Act — Annex III high-risk obligations and Article 71 registration",
+    act: "EU AI Act — Annex III high-risk obligations (registration and the EU database apply from 2 Aug 2026)",
     shortName: "AI Act Annex III + Art 71",
     commencementDate: "2027-12-02",
+    dateNote: "2 Dec 2027 is the Annex III obligations date (Article 113(c)(i) as amended). The Article 49 registration duty and Article 71 database apply from 2 Aug 2026 under Article 113's general date — see requires.",
     requires:
-      "Annex III high-risk obligations, conformity assessment and Article 71 EU-database registration apply from 2 December 2027 (as moved by Regulation (EU) 2026/1744). Registration is pre-market: the Annex IV technical documentation, the Article 9 risk file and the Article 12 logs must exist before placing on the market, and material inaccuracies in registration attract penalties of €7.5M / 1.5%.",
+      "Annex III high-risk obligations (Chapter III, Sections 1–3) apply from 2 December 2027, as moved by Regulation (EU) 2026/1744. Registration (Article 49), conformity assessment (Article 43) and the Article 71 EU database are not postponed by that amendment — they sit in Chapter III Section 5 and Chapter VIII, which Article 113 leaves on the general application date, 2 August 2026. Registration is pre-market: the Annex IV technical documentation, the Article 9 risk file and the Article 12 logs must exist before placing on the market, and material inaccuracies in registration attract penalties of €7.5M / 1.5%.",
     sealBefore:
       "Each version of the technical file, sealed as it evolves through 2027 — the only provable record of what the conformity assessment actually assessed, version by version, tied to the registration record.",
     surface: "APEX PSI seal — version-chain sealing of the technical file, verified on the free public layer",

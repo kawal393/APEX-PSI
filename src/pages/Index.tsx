@@ -106,7 +106,7 @@ const Index = () => {
           applicationCategory: "SecurityApplication",
           operatingSystem: "Any",
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-          description: "Open-source cryptographic evidence protocol for AI governance. SHA-256, Ed25519, ML-DSA-65 hybrid signatures.",
+          description: "Open-source cryptographic evidence protocol for AI governance. Publicly verifiable seal: SHA-256, Ed25519 and LMS-W4-SHA256 signatures under an RFC 6962 Merkle root.",
         })}</script>
       </Helmet>
       <div className="min-h-screen bg-background text-foreground overflow-x-clip">
