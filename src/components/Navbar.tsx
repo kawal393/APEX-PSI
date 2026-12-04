@@ -69,6 +69,8 @@ const navLinks = [
     { label: "Verify", href: "/verify", isRoute: true },
     { label: "Get a Receipt", href: "/seal", isRoute: true },
     { label: "Authorize", href: "/mandate", isRoute: true },
+    { label: "Commence", href: "/commence", isRoute: true },
+    { label: "Firebreak", href: "/firebreak", isRoute: true },
     { label: "The Standard", href: "/protocol", isRoute: true },
     { label: "IETF Drafts", href: "/drafts", isRoute: true },
     { label: "Pricing", href: "/products", isRoute: true },

@@ -204,7 +204,10 @@ let hostedAnswered = null;
 for (const cardPath of HOSTED_CARDS) {
   if (!existsSync(cardPath)) continue;
   const card = JSON.parse(readFileSync(cardPath, "utf8"));
-  const url = card?.transport?.url;
+  // The OAuth challenge lives on the signed-in connector. Since the cards were
+  // repointed (58185c9) transport.url names the public anonymous door, which
+  // answers 200 by design; probing it for a challenge would fail forever.
+  const url = card?.signed_in_connector?.transport?.url || card?.transport?.url;
   if (!url) continue;
   try {
     const res = await fetch(url, {
