@@ -1,4 +1,10 @@
-"""Offline RFC 6962 / RFC 9162 inclusion-proof verification (stdlib only)."""
+"""Offline RFC 9162 inclusion-proof verification (stdlib only).
+
+The tree algorithm is RFC 9162 (Merkle Tree Hash of RFC 9162 s2.1.1;
+inclusion path checked per RFC 9162 s2.1.3.2, per draft-singh-psi-agent-03
+s5). "RFC6962-SHA256" appears only as the value of the anchor's
+merkle_profile member - a profile name, not the algorithm citation.
+"""
 import hashlib, json, urllib.request
 
 ENDPOINT = "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/merkle-proof"

@@ -22,7 +22,7 @@ from apex_psi.langchain import ApexPsiCallbackHandler
 chain.invoke(inputs, config={"callbacks": [ApexPsiCallbackHandler()]})
 ```
 
-Verify a receipt's RFC 6962 inclusion proof (stdlib only, offline math):
+Verify a receipt's RFC 9162 inclusion proof (stdlib only, offline math; the anchor's `merkle_profile` string is `RFC6962-SHA256`, the tree algorithm is RFC 9162):
 
 ```python
 from apex_psi import fetch_proof, verify_inclusion
