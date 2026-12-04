@@ -39,8 +39,10 @@ hybrid seal never covers `signature.pq_value`. A seal may therefore *declare* a
 post-quantum signature that the Ed25519 half says nothing about. The verifier
 refuses to call such a seal verified: the declared half must be checked too.
 
-The package ships no post-quantum algorithm — it stays dependency-free — so the
-caller hands over a checker for the algorithm the seal declares:
+The core package ships no post-quantum algorithm — it stays
+dependency-free — so the caller hands over a checker for the algorithm the
+seal declares. (For ML-DSA-65 the package ships the checker itself, as an
+add-on — see below the example.)
 
 ```ts
 import { verifySeal, type PsiPostQuantumChecker } from "apex-psi-verifier";
@@ -58,6 +60,24 @@ const result = await verifySeal(seal, { trustRoots, postQuantum: [checker] });
 No checker for the declared algorithm → `unverifiable`. A checker that ran and
 said no → `invalid`. Either way the seal is not reported as verified, and under
 the default `requireValidSignature` it is not conformant.
+
+**The shipped ML-DSA-65 checker.** `apex-psi-verifier/mldsa` is an add-on
+entry point backed by `@noble/post-quantum` 0.6.1 — the exact build the seal
+path signs with — so the core stays dependency-free and only callers who
+import the add-on pull the dependency in:
+
+```ts
+import { psiMlDsa65Checker, psiVerifyMlDsa65Record } from "apex-psi-verifier/mldsa";
+
+const checker = psiMlDsa65Checker(); // defaults to the published trust-anchor key
+const row = psiVerifyMlDsa65Record(ledgerRow);
+// row.verified === true | false | null (null: legacy row, no ML-DSA claim)
+```
+
+`psiVerifyMlDsa65Record` runs the ledger-row check offline: the row's
+`mldsa65_signature` over its `merkle_leaf_hash`, against the row's own stored
+public key or the pinned trust-anchor key (`PSI_MLDSA65_PUBLIC_KEY_HEX`,
+trust-anchor entry `apex-psi-mldsa65`).
 
 ## Consistency proofs (R13.2)
 

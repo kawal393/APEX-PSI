@@ -7,6 +7,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { lmsVerify, LMS_ALGORITHM, LMS_STANDARD } from "../_shared/pq_lms.ts";
+import { verifyRecordMlDsa65, MLDSA65_ALGORITHM, MLDSA65_STANDARD } from "../_shared/mldsa_verify.ts";
 import { callerLabel, clientAddress, createThrottle, throttleHeaders } from "../_shared/rate-limit.ts";
 
 
@@ -204,6 +205,15 @@ Deno.serve(async (req) => {
     }
 
 
+    // ── REAL ML-DSA-65 verification (FIPS 204) ──
+    // Every modern row carries a stateless ML-DSA-65 signature over the same
+    // Merkle leaf, made at seal time. It is re-verified here against the
+    // row's own stored public key, or the published trust-anchor key for
+    // rows sealed before the key column was stored. A row without the
+    // signature is a legacy row: the fields below say "absent" (null) and
+    // the algorithm string does not claim ML-DSA for it.
+    const mldsa = await verifyRecordMlDsa65(entry);
+
     // Attach the real OpenTimestamps / Bitcoin anchor state, if any
     const { data: proof } = await supabase
       .from("ots_proofs")
@@ -240,6 +250,13 @@ Deno.serve(async (req) => {
         pq_public_key: entry.pq_public_key ?? null,
         pq_algorithm: entry.pq_algorithm ?? (entry.pq_signature ? LMS_ALGORITHM : null),
         pq_standard: entry.pq_signature ? LMS_STANDARD : null,
+        mldsa65_signature: entry.mldsa65_signature ?? null,
+        mldsa65_verified: mldsa.verified,
+        mldsa65_error: mldsa.error,
+        mldsa65_public_key: mldsa.public_key,
+        mldsa65_key_source: mldsa.key_source,
+        mldsa65_algorithm: mldsa.present ? MLDSA65_ALGORITHM : null,
+        mldsa65_standard: mldsa.present ? MLDSA65_STANDARD : null,
         timestamp_anchor: proof
           ? {
               status: proof.status,
@@ -268,9 +285,16 @@ Deno.serve(async (req) => {
         queried_hash: hash,
         queried_at: new Date().toISOString(),
         engine: "APEX PSI v2.0",
-        algorithm: entry.pq_signature
-          ? "SHA-256 + Ed25519 + LMS-W4-SHA256"
-          : "SHA-256 + Ed25519",
+        // The algorithm string names only what the row actually carries:
+        // ML-DSA-65 appears solely for rows with an mldsa65_signature (its
+        // verdict rides in mldsa65_verified), LMS solely for rows with a
+        // pq_signature. A legacy row's string is exactly what it was before.
+        algorithm: [
+          "SHA-256",
+          "Ed25519",
+          ...(mldsa.present ? ["ML-DSA-65"] : []),
+          ...(entry.pq_signature ? ["LMS-W4-SHA256"] : []),
+        ].join(" + "),
         eu_ai_act_compliance: entry.status === "APPROVED",
       }),
 

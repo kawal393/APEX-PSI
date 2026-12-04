@@ -43,8 +43,9 @@ verified on request.
 R10 hashes the envelope without the signature member, so the Ed25519 half of a
 hybrid seal never covers `signature.pq_value`. A seal that *declares* a
 post-quantum signature is reported verified only when that half was actually
-verified. The package ships no post-quantum algorithm, so the caller passes a
-checker for the algorithm the seal declares:
+verified. For algorithms other than ML-DSA-65 the caller passes a checker
+for the algorithm the seal declares (ML-DSA-65 itself ships built in — see
+the end of this section):
 
 ```python
 from psi_verifier import verify_seal
@@ -62,6 +63,15 @@ result = verify_seal(seal, trust_roots=[key], post_quantum=[{
 
 No checker for the declared algorithm -> `unverifiable`. A checker that ran and
 said no -> `invalid`. Either way the seal is not reported as verified.
+
+**The shipped ML-DSA-65 checker.** This distribution now carries one itself:
+`psi_mldsa65_checker()` — a pure-Python FIPS 204 verification (stdlib only,
+still zero dependencies) — and `psi_verify_mldsa65_record(row)` runs the
+ledger-row check offline: the row's `mldsa65_signature` over its
+`merkle_leaf_hash`, against the row's own stored public key or the pinned
+trust-anchor key (`PSI_MLDSA65_PUBLIC_KEY_HEX`, trust-anchor entry
+`apex-psi-mldsa65`). `verify_mldsa65(message, signature, public_key)` is the
+raw check.
 
 ## Consistency proofs (R13.2)
 

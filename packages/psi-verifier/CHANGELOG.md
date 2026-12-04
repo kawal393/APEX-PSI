@@ -3,6 +3,31 @@
 All notable changes to the MIT-licensed PSI verifier. Verification is, and
 remains, free forever.
 
+## Unreleased — ML-DSA-65 completion
+
+- **The ledger's post-quantum signature is now checkable offline, in both
+  distributions.** Every modern ledger row carries an ML-DSA-65 (FIPS 204)
+  signature over its Merkle leaf, but until now neither verifier could
+  check it: the public door verified Ed25519 + LMS only, and both packages
+  verified the Ed25519 binding and the hashes. The strongest signature on
+  the record was the one a stranger could not verify.
+- Python: `verify_mldsa65()`, `psi_mldsa65_checker()` (the R11.7 checker,
+  shipped at last) and `psi_verify_mldsa65_record()` — FIPS 204
+  verification in pure Python, stdlib SHAKE only, still zero dependencies.
+  `PSI_MLDSA65_PUBLIC_KEY_HEX` pins the published trust-anchor key
+  (`apex-psi-mldsa65`), and a test pins the constant to the anchor
+  document.
+- TypeScript: the same three shapes behind the new
+  `apex-psi-verifier/mldsa` entry point (`verifyMlDsa65`,
+  `psiMlDsa65Checker`, `psiVerifyMlDsa65Record`), backed by
+  `@noble/post-quantum` 0.6.1 — the exact build the seal path signs with.
+  The core package stays dependency-free; the dependency arrives only
+  with the add-on.
+- Both are proven against signatures produced by the seal path's own
+  library with production-shaped key derivation: genuine signatures
+  verify; flipped signature bytes, a different leaf and the wrong key are
+  all refused; a legacy row without the signature makes no ML-DSA claim.
+
 ## 1.6.0 — Consistency-proof release (14 Nov 2026)
 
 - **The log can now prove it never forgot.** Measured 14 Nov 2026: the

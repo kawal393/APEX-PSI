@@ -231,10 +231,12 @@ def psi_verify_post_quantum(
     * declaration, no checker → ``unverifiable`` (nobody checked it)
     * declaration, check ran  → ``verified`` or ``invalid``
 
-    This distribution ships no post-quantum algorithm, so the checker comes from
-    the caller: ``{"alg": "ML-DSA-65", "public_key": "<hex>", "verify": fn}``
-    where ``fn(message_bytes, signature_text, public_key)`` returns True only on
-    a genuine verification.
+    The checker comes from the caller: ``{"alg": "ML-DSA-65",
+    "public_key": "<hex>", "verify": fn}`` where ``fn(message_bytes,
+    signature_text, public_key)`` returns True only on a genuine
+    verification. For ML-DSA-65 itself this distribution now ships one —
+    ``psi_mldsa65_checker()``, pure Python, no dependencies — so the
+    ledger's own post-quantum signature no longer needs a foreign checker.
     """
     sig = signature if isinstance(signature, dict) else {}
     alg = str(sig.get("pq_alg") or "").strip()
@@ -1341,6 +1343,373 @@ def merkle_root(leaves: Sequence[str]) -> str:
     return level[0].hex()
 
 
+
+# ── ML-DSA-65 (NIST FIPS 204) — the ledger's stateless post-quantum half ──
+#
+# Every modern ledger row carries an ML-DSA-65 signature over its Merkle
+# leaf, made at seal time under the published trust-anchor key (key id
+# ``apex-psi-mldsa65``). Before this section existed, this verifier could
+# check a receipt's Ed25519 binding and its hashes but not that signature:
+# the strongest signature on the record was the one a stranger could not
+# verify offline. The implementation below is FIPS 204 verification in pure
+# Python — stdlib ``hashlib`` SHAKE only, no dependencies, no network, no
+# telemetry, like everything else in this distribution. It is cross-checked
+# against @noble/post-quantum 0.6.1, the exact build the seal path signs
+# with, in test/mldsa65_verify_test.py.
+
+MLDSA65_ALGORITHM = "ML-DSA-65"
+MLDSA65_STANDARD = "NIST FIPS 204 (ML-DSA, Aug 2024)"
+MLDSA65_SIGNATURE_BYTES = 3309
+MLDSA65_PUBLIC_KEY_BYTES = 1952
+PSI_MLDSA65_KEY_ID = "apex-psi-mldsa65"
+
+#: The published institutional ML-DSA-65 public key (trust-anchor entry
+#: ``apex-psi-mldsa65`` in /.well-known/apex-psi-trust-anchor.json), pinned
+#: here the way the examples pin the Ed25519 anchors: read the anchor once,
+#: pin it, verify offline forever. test/mldsa65_verify_test.py pins this
+#: constant to the anchor document so the two cannot drift apart silently.
+PSI_MLDSA65_PUBLIC_KEY_HEX = "fa0322cc49200a676f4681e0b59859f730664139405793b440f8de5b16e7d7991be31736cb6562ea367bf7cbbc252423a4d31577d4bbaafcc4adb83cb004448521c6fe835b6b77b632af6193f3c5db9c3f41f628ce44c9f97e5a415aede16b5d4df9c8fcf8a73210edd977bd3be273b3261f1c5ac7284f88c169e45a2e85463ab1edf4b5ec42a44fa45f4352bec66e0513d945aceb8997382c940934553cf023a6912029e829c40de4fd20bf79f2a2a1e4703ea1777df880e6322f90957b1628104fb85f3f0e575926cacde4049797c7aab55fef12299943a79ee8d62d6f13a3648de5cb2bf61f2f47b6f98c5bed5f06b443846aaf2ae202552294b84c64ac77c82f8bc8118a1f3e7cecb3fbd799a4742a86e513b09d35b95adb5e8947d94f6bb382ff29b84e774718f816a0819ecc6ca9ebee95b1755d7f78d4dd8dd394b0d8979c92977a8a5e72b7e964abc3b4ac7879e54618a19e5300f8f9436fa8dc761f7a9a7ce8def5f82427aafa4ae890dee28b08512e349e3252a225308d1f4d2552ece477ef6e76c4d44f3310685f79e1f7ad24441c7dce5597a85bf1392195d6143fdfd66b430e14f935e278167daa75a9b5b505c08de58f4cd75156c176103a437170db5a7cd3ed4eef1668fa362bd1c8594c45ebd0daa1c39b14cc13b5b85530df24b913c9f1ac6eab943dfbe0f92656812ca58ca38bef1e256c2233de8f990cbadbe681ebbb153ed6617d4da25fd093d8e6afcbf79be88e1b52e73100acc2f8301eb53290f828e4dabe985ba70a282e64ac4eec8aa9d4064e262cc28a394ec0f7aa4b4803b961e49f4888fa56e9177f140e4c1d938db5232f38ab62cd2f7c684ba09bffff9ca582753f140723e09ce255b45200362e2d9e6305e5c23a242580abd4c06ec0c97fc354510d390d7261fd04e4b2f20a1081f1bba385c80f32eedcb1148f9b8356b235970194d847e21aeaff88076d71a5e0eda5d2fab991b5538b281a886d89e874bf2999fe59d1de5430d264294c1a4fda3c92a434bbace75717c2abc86ffaaff52d17aad7675d073c2ec89780c2aad63ffe688b49853a0c81ad49b7b1e29f9b13c182f6ab36ac3b8d96bbfe98cb357ff745bf7ddd47796241fbd2efb2bf09db426d60d2b7d29b0c71875ac8dd5da7e22decf7814906d70dd81bb378d5479a98b9062d0b902339ec59471f3b51ebd8ec28850acdee5fe35b8a56178d6db8579cc6e379071994d1241551f2529a05c1848d07e5a1475a872806096e1ddd89fb8bc6145d02d920d6d6068b7ccbc149ed0d92eb1de421b2bd88fb95211ac5be2609dbb6611ef8882a8b417a1e92708879620c7c02f82f377b410b8a1d3783dfa2b97d830bf035bc8077f3830a369bb8eb102464cecd46bdf4d0434cca7dd6f05b7b5df1d58c6885fae3ede52dfda6f0be3e965e9a8acef4852016be830aa36041c9e06a18ef9b6d2a57549bde978678642ea10a8bc3aa1650ed5e43f18ab2dc82d357db1a676e16cf38651783e256f054f24dd454f1d6242aa6386b97056256844d715e858759c53b7c24652f1868fb052511cbbae502d56ad03d11c5248df809e8a0fbcc4622d72bc7ea43f213290d426f8bcdc569b9cae4e391d4cf13e730d0fe2d91b407a44df2eb2fd96089cf385939d5d82a824f050fee126a6d566ec0036fed39ef7deec6abc113a385b5519cff4dd0ed4c87ddee650bb2d1c7a58825c0562f211ea18ee61a50ddd6c51526add2fb2024918a13a94bff029e09119e1006e8844b8298b4e95c2e845c9c8c3bf29659ca94090dc4f157eb5b923b409367f8ed7fb01ebc52afe50f9ab97bc147d387476705793f50357c3f41b196ea8176199d69839fa9ddbff19c794fcbb37755fe8a3f7d8e48dfea64a489c03e5ebc48c24d0923e59eff07389afd73274120a8dd491027ef8fef16ac6948b7bd1026bc2ba15713aeb7834bd83595b9c8ca063bacfc955e8a0e5217a453c3d026f701cc433b23899b1d6edb549e1bb8d01233a36fd26fdd6e774b20ba92ce9733cbb6f83dd9203dd165be4fd2332ca77dbf349da51b0dcb275dc798bb11f3ae34b05b06fa3f47ed37a175b643d2cbf02307bbbf95e7b07c384f3c0b10419a952b97e9a14105ac88ff3cc99e8014ae2c72d219dd5d42623ed7d1b6ef14246810f6dcd53154d48c83804db31434a2a0e1b893025180fd8160de310be27b6063c3adb66d4ac1a81767b2adcf564f7381f2cdb136b021181fbd318b39a0a0dabce8995d38d2fbc6dc9c3c58c558e5b87439d1ac1f76bb5d48e45bfb077981516a746b9acb8193a4254b50148b51762fffb4e6e997837fb4ea7a07c877041785ce66aca33d52865052a6381994f52d99cbb1349edb627f49776eed00387e0f6f08afb3bc9f234782b4c90f112b749948a33ad4b868484e15261a02f28b23ffaf37c0e1ea532cc09c3a8058b174dc568a331e3bd69567e3c278e7070f2edae6f7c77a1c1b895d1179a96c4a294e1111276365bc89b4ee580538a59674bc1077ef5529169245f4f9fba5adb3922fd4b65994f58292acb0f65701a90ba79d06f199b9a5b2883b46006e3bd46321cc3ff24a810e2aad3fbd2e2cba804c9bfcd0e21cc74e94f44c51a92aa89cdc6f1da559b5825dfdf3032958e400e1b7208cf64b197403c63a4c6bc081c0800570233eb6faa7b364d974cd59c3ea621ff5d23103c52fb43143a340ea0de119ab18d3170d1888e534880d962b5473f09d60b94c5a63c642"
+
+_ML_Q = 8380417
+_ML_K = 6
+_ML_L = 5
+_ML_D = 13
+_ML_TAU = 49
+_ML_GAMMA1 = 1 << 19
+_ML_GAMMA2 = (_ML_Q - 1) // 32  # 261888
+_ML_BETA = 196
+_ML_OMEGA = 55
+_ML_CTILDE_BYTES = 48
+_ML_ZETA = 1753
+
+
+def _ml_shake128(data: bytes, out_len: int) -> bytes:
+    return hashlib.shake_128(data).digest(out_len)
+
+
+def _ml_shake256(data: bytes, out_len: int) -> bytes:
+    return hashlib.shake_256(data).digest(out_len)
+
+
+def _ml_bitrev8(x: int) -> int:
+    return int("{:08b}".format(x)[::-1], 2)
+
+
+_ML_ZETAS = [pow(_ML_ZETA, _ml_bitrev8(m), _ML_Q) for m in range(256)]
+_ML_INV256 = pow(256, -1, _ML_Q)
+
+
+def _ml_ntt(w: Sequence[int]) -> List[int]:
+    """FIPS 204 Algorithm 41 (NTT)."""
+    w = list(w)
+    m = 0
+    length = 128
+    while length >= 1:
+        start = 0
+        while start < 256:
+            m += 1
+            z = _ML_ZETAS[m]
+            for j in range(start, start + length):
+                t = (z * w[j + length]) % _ML_Q
+                w[j + length] = (w[j] - t) % _ML_Q
+                w[j] = (w[j] + t) % _ML_Q
+            start += 2 * length
+        length //= 2
+    return w
+
+
+def _ml_intt(w: Sequence[int]) -> List[int]:
+    """FIPS 204 Algorithm 42 (NTT^-1)."""
+    w = list(w)
+    m = 256
+    length = 1
+    while length < 256:
+        start = 0
+        while start < 256:
+            m -= 1
+            z = (-_ML_ZETAS[m]) % _ML_Q
+            for j in range(start, start + length):
+                t = w[j]
+                w[j] = (t + w[j + length]) % _ML_Q
+                w[j + length] = (z * ((t - w[j + length]) % _ML_Q)) % _ML_Q
+            start += 2 * length
+        length *= 2
+    return [(x * _ML_INV256) % _ML_Q for x in w]
+
+
+def _ml_rej_ntt_poly(rho: bytes, col: int, row: int) -> List[int]:
+    """FIPS 204 Algorithm 30 (RejNTTPoly) over SHAKE128(rho || col || row)."""
+    seed = rho + bytes([col, row])
+    out: List[int] = []
+    buf = _ml_shake128(seed, 4096)
+    pos = 0
+    while len(out) < 256:
+        if pos + 3 > len(buf):
+            buf = _ml_shake128(seed, len(buf) * 2)
+        v = buf[pos] | (buf[pos + 1] << 8) | ((buf[pos + 2] & 0x7F) << 16)
+        pos += 3
+        if v < _ML_Q:
+            out.append(v)
+    return out
+
+
+def _ml_expand_a(rho: bytes) -> List[List[List[int]]]:
+    """FIPS 204 Algorithm 32 (ExpandA): the public matrix, in NTT form."""
+    return [[_ml_rej_ntt_poly(rho, j, i) for j in range(_ML_L)] for i in range(_ML_K)]
+
+
+def _ml_sample_in_ball(ctilde: bytes) -> List[int]:
+    """FIPS 204 Algorithm 29 (SampleInBall), tau = 49 nonzero +-1 entries."""
+    stream = _ml_shake256(ctilde, 1024)
+    signs = int.from_bytes(stream[:8], "little")
+    c = [0] * 256
+    pos = 8
+    for i in range(256 - _ML_TAU, 256):
+        while True:
+            if pos >= len(stream):
+                stream = _ml_shake256(ctilde, len(stream) * 2)
+            j = stream[pos]
+            pos += 1
+            if j <= i:
+                break
+        c[i] = c[j]
+        c[j] = -1 if (signs & 1) else 1
+        signs >>= 1
+    return c
+
+
+def _ml_bit_unpack(data: bytes, bits: int, count: int) -> List[int]:
+    """LSB-first simple bit unpacking (FIPS 204 SimpleBitUnpack)."""
+    out: List[int] = []
+    acc = 0
+    acc_bits = 0
+    idx = 0
+    mask = (1 << bits) - 1
+    while len(out) < count:
+        while acc_bits < bits:
+            acc |= data[idx] << acc_bits
+            idx += 1
+            acc_bits += 8
+        out.append(acc & mask)
+        acc >>= bits
+        acc_bits -= bits
+    return out
+
+
+def _ml_bit_pack4(values: Sequence[int]) -> bytes:
+    """W1Encode packing: 4 bits per coefficient, LSB-first (128 bytes)."""
+    out = bytearray()
+    acc = 0
+    acc_bits = 0
+    for v in values:
+        acc |= (v & 0xF) << acc_bits
+        acc_bits += 4
+        while acc_bits >= 8:
+            out.append(acc & 0xFF)
+            acc >>= 8
+            acc_bits -= 8
+    if acc_bits:
+        out.append(acc & 0xFF)
+    return bytes(out)
+
+
+def _ml_decode_pk(pk: bytes) -> Tuple[bytes, List[List[int]]]:
+    rho = pk[:32]
+    t1 = []
+    off = 32
+    for _ in range(_ML_K):
+        t1.append(_ml_bit_unpack(pk[off:off + 320], 10, 256))
+        off += 320
+    return rho, t1
+
+
+def _ml_decode_sig(sig: bytes) -> Optional[Tuple[bytes, List[List[int]], List[List[int]]]]:
+    """SigDecode with the hint-encoding validity rules enforced.
+
+    Returns None for a malformed encoding: cumulative hint offsets that
+    decrease, a hint total beyond omega, indices not strictly increasing
+    inside one polynomial, or nonzero padding after the last hint index.
+    """
+    ctilde = sig[:_ML_CTILDE_BYTES]
+    z: List[List[int]] = []
+    off = _ML_CTILDE_BYTES
+    for _ in range(_ML_L):
+        packed = _ml_bit_unpack(sig[off:off + 640], 20, 256)
+        z.append([_ML_GAMMA1 - v for v in packed])
+        off += 640
+    h_bytes = sig[off:off + _ML_OMEGA + _ML_K]
+    if len(h_bytes) != _ML_OMEGA + _ML_K:
+        return None
+    s = [0] + list(h_bytes[_ML_OMEGA:_ML_OMEGA + _ML_K])
+    if s[_ML_K] > _ML_OMEGA or any(s[i] > s[i + 1] for i in range(_ML_K)):
+        return None
+    hints: List[List[int]] = []
+    for i in range(_ML_K):
+        idxs = list(h_bytes[s[i]:s[i + 1]])
+        if any(idxs[t] >= idxs[t + 1] for t in range(len(idxs) - 1)):
+            return None
+        hints.append(idxs)
+    if any(b != 0 for b in h_bytes[s[_ML_K]:_ML_OMEGA]):
+        return None
+    return ctilde, z, hints
+
+
+def _ml_decompose(r: int) -> Tuple[int, int]:
+    """FIPS 204 Algorithm 36 (Decompose) for alpha = 2*gamma2."""
+    r = r % _ML_Q
+    alpha = 2 * _ML_GAMMA2
+    r0 = r % alpha
+    if r0 > alpha // 2:
+        r0 -= alpha
+    if r - r0 == _ML_Q - 1:
+        return 0, r0 - 1
+    return (r - r0) // alpha, r0
+
+
+def _ml_use_hint(hint: int, r: int) -> int:
+    """FIPS 204 Algorithm 39 (UseHint)."""
+    r1, r0 = _ml_decompose(r)
+    if hint == 0:
+        return r1
+    if r0 > 0:
+        return (r1 + 1) % 16
+    return (r1 - 1) % 16
+
+
+def _ml_verify_bytes(message: bytes, signature: bytes, public_key: bytes) -> bool:
+    """FIPS 204 Verify_internal for ML-DSA-65, empty context — the exact
+    construction the seal path's @noble/post-quantum signer produces
+    (M' = 0x00 || len(ctx)=0 || message)."""
+    if len(signature) != MLDSA65_SIGNATURE_BYTES or len(public_key) != MLDSA65_PUBLIC_KEY_BYTES:
+        return False
+    decoded = _ml_decode_sig(signature)
+    if decoded is None:
+        return False
+    ctilde, z, hints = decoded
+    if any(abs(v) >= _ML_GAMMA1 - _ML_BETA for poly in z for v in poly):
+        return False
+    rho, t1 = _ml_decode_pk(public_key)
+    tr = _ml_shake256(public_key, 64)
+    mu = _ml_shake256(tr + b"\x00\x00" + message, 64)
+    a = _ml_expand_a(rho)
+    c_ntt = _ml_ntt(_ml_sample_in_ball(ctilde))
+    z_ntt = [_ml_ntt(p) for p in z]
+    w1: List[List[int]] = []
+    for i in range(_ML_K):
+        acc = [0] * 256
+        for j in range(_ML_L):
+            aij = a[i][j]
+            zj = z_ntt[j]
+            for t in range(256):
+                acc[t] = (acc[t] + aij[t] * zj[t]) % _ML_Q
+        t1_ntt = _ml_ntt([(v << _ML_D) % _ML_Q for v in t1[i]])
+        for t in range(256):
+            acc[t] = (acc[t] - c_ntt[t] * t1_ntt[t]) % _ML_Q
+        w_prime = _ml_intt(acc)
+        hint_set = set(hints[i])
+        w1.append([_ml_use_hint(1 if t in hint_set else 0, w_prime[t]) for t in range(256)])
+    w1_enc = b"".join(_ml_bit_pack4(poly) for poly in w1)
+    return _ml_shake256(mu + w1_enc, _ML_CTILDE_BYTES) == ctilde
+
+
+def _ml_material(value: Any, byte_length: int) -> Optional[bytes]:
+    if isinstance(value, (bytes, bytearray)):
+        raw = bytes(value)
+        return raw if len(raw) == byte_length else None
+    if isinstance(value, str):
+        return _decode_material(value, byte_length)
+    return None
+
+
+def verify_mldsa65(message: bytes, signature: Any, public_key: Any) -> bool:
+    """Verify one ML-DSA-65 (FIPS 204) signature, fully offline.
+
+    ``message`` is the exact byte string that was signed — for a ledger
+    receipt, the UTF-8 bytes of its Merkle leaf. ``signature`` and
+    ``public_key`` accept raw bytes or hex/base64 text of exactly 3,309 /
+    1,952 bytes. Returns False — never raises — on malformed material or a
+    failed check: a checker whose product is not lying about state does not
+    turn a bad signature into an exception.
+    """
+    sig = _ml_material(signature, MLDSA65_SIGNATURE_BYTES)
+    pk = _ml_material(public_key, MLDSA65_PUBLIC_KEY_BYTES)
+    if sig is None or pk is None or not isinstance(message, (bytes, bytearray)):
+        return False
+    try:
+        return _ml_verify_bytes(bytes(message), sig, pk)
+    except Exception:
+        return False
+
+
+def psi_mldsa65_checker(public_key: Optional[str] = None) -> Dict[str, Any]:
+    """The R11.7 checker for ML-DSA-65, shipped with this distribution.
+
+    ``psi_verify_post_quantum`` and ``verify_seal`` check a seal's declared
+    post-quantum half only when the caller supplies a checker; until now
+    that checker had to come from a foreign library. This one is the pure
+    Python implementation above. ``public_key`` defaults to the published
+    trust-anchor key (``PSI_MLDSA65_PUBLIC_KEY_HEX``); pass another key to
+    check signatures under a different issuer.
+    """
+    key = str(public_key) if public_key else PSI_MLDSA65_PUBLIC_KEY_HEX
+
+    def _verify(message: bytes, signature_text: str, public_key_text: str) -> bool:
+        return verify_mldsa65(message, signature_text, public_key_text or key)
+
+    return {"alg": MLDSA65_ALGORITHM, "public_key": key, "verify": _verify}
+
+
+def psi_verify_mldsa65_record(
+    record: Any,
+    anchor_public_key: str = PSI_MLDSA65_PUBLIC_KEY_HEX,
+) -> Dict[str, Any]:
+    """Verify a ledger row's ML-DSA-65 signature over its Merkle leaf.
+
+    The record is a ledger row (or a public verify response) as a dict:
+    ``mldsa65_signature``, optionally ``mldsa65_public_key``, and
+    ``merkle_leaf_hash``. Rows sealed before the key column was stored are
+    checked against the published trust-anchor key instead. The seal path
+    signs the bare hex leaf; the "sha256:"-prefixed form is also accepted,
+    mirroring the LMS path in the public verifier.
+
+    The answer is never better than the check that ran:
+
+    * no ``mldsa65_signature`` → ``present`` False, ``verified`` None
+      (a legacy row: no ML-DSA claim is made about it either way)
+    * signature present, check ran → ``verified`` True or False
+    """
+    entry = record if isinstance(record, dict) else {}
+    signature = entry.get("mldsa65_signature")
+    signature = signature.strip() if isinstance(signature, str) else ""
+    if not signature:
+        return {"present": False, "verified": None, "error": None, "public_key": None, "key_source": None}
+    record_key = entry.get("mldsa65_public_key")
+    record_key = record_key.strip() if isinstance(record_key, str) else ""
+    public_key = record_key or anchor_public_key
+    key_source = "record" if record_key else "trust_anchor"
+    leaf = entry.get("merkle_leaf_hash")
+    leaf = leaf if isinstance(leaf, str) else ""
+    if not leaf:
+        return {
+            "present": True,
+            "verified": False,
+            "error": "ML-DSA-65 signature present but the row carries no Merkle leaf to verify it against",
+            "public_key": public_key,
+            "key_source": key_source,
+        }
+    bare = re.sub(r"^sha256:", "", leaf, flags=re.IGNORECASE)
+    for candidate in (bare, "sha256:" + bare):
+        if verify_mldsa65(candidate.encode("utf-8"), signature, public_key):
+            return {"present": True, "verified": True, "error": None, "public_key": public_key, "key_source": key_source}
+    return {
+        "present": True,
+        "verified": False,
+        "error": "ML-DSA-65 signature failed verification",
+        "public_key": public_key,
+        "key_source": key_source,
+    }
+
+
 __all__ = [
     "PSI_SCHEMA_ID",
     "PSI_RULE_CITATIONS",
@@ -1378,5 +1747,12 @@ __all__ = [
     "PSI_PUBLIC_KEY_HEXES",
     "verify",
     "verify_seal",
+    "MLDSA65_ALGORITHM",
+    "MLDSA65_STANDARD",
+    "PSI_MLDSA65_KEY_ID",
+    "PSI_MLDSA65_PUBLIC_KEY_HEX",
+    "verify_mldsa65",
+    "psi_mldsa65_checker",
+    "psi_verify_mldsa65_record",
     "__version__",
 ]
