@@ -43,12 +43,14 @@ import ProblemSection from "@/components/ProblemSection";
 import HomeViewSwitcher, { type HomeView, viewFromHash } from "@/components/HomeViewSwitcher";
 import HomeExploreDirectory from "@/components/HomeExploreDirectory";
 import HomeLiveSeal from "@/components/HomeLiveSeal";
+import { CommencementDoor, useCommencementSelection } from "@/components/CommenceDoor";
 import { Helmet } from "react-helmet-async";
 import { useEffect, useState } from "react";
 import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 
 const Index = () => {
   const [activeView, setActiveView] = useState<HomeView>(() => viewFromHash());
+  const door = useCommencementSelection();
 
   useEffect(() => {
     const scrollToContact = () => {
@@ -120,6 +122,16 @@ const Index = () => {
         <main id={`home-view-${activeView}`} role="tabpanel">
           {activeView === "what" && (
             <>
+              <section className="container mx-auto max-w-7xl px-4 pt-12">
+                <CommencementDoor
+                  country={door.country}
+                  acts={door.acts}
+                  actId={door.actId}
+                  selected={door.selected}
+                  onCountryChange={door.setCountry}
+                  onActChange={door.setActId}
+                />
+              </section>
               <GrandHero />
               <AgentSpecAnchor />
               <p className="my-6 text-center text-xs font-mono uppercase tracking-widest">
