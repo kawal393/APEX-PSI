@@ -6,9 +6,10 @@
 - [x] Verify the database receipt count (6,788 at 2026-12-05 19:48 UTC).
 - [x] Update funding.json with that verified count.
 - [x] Run types, 218 tests, 45 live MCP checks and desktop/mobile preview acceptance checks.
-- [ ] Publish, then run the live copy/link sweep and repeat acceptance checks on the public domain.
+- [x] Publish and pass the live copy sweep, all 117 static routes and every public acceptance check.
 - [x] Confirm article-claims is advisory in CI; dry-run correction clears the corpus without writes.
-- [ ] Commit and publish the completed site changes.
+- [ ] Apply the prepared legacy article correction — awaiting the user's choice on 1,000 articles and 33 redirected URLs.
+- [x] Commit and publish the completed site changes.
 
 # Brand update
 
