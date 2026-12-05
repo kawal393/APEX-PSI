@@ -19,7 +19,8 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { applyCopyRules } from './article-copy-rules.mjs';
+import { applyCopyRulesToField } from './article-copy-rules.mjs';
+import { contentRangeTotal, readAllPublishedArticles } from './article-pagination.mjs';
 
 // The write credential, identified by its name only. The value lives in the vault,
 // which sits outside every repository and is never printed.
@@ -53,7 +54,7 @@ const SITE = 'https://www.ai-governance-standard.com';
 // The table and its matcher live in scripts/article-copy-rules.mjs, which the guard's
 // --self-test also drives, so the copy that gets written and the copy that gets checked
 // come from one place.
-const applyRules = applyCopyRules;
+const applyRules = applyCopyRulesToField;
 
 // Slug tokens. A slug is a URL a stranger reads and a crawler indexes, so it carries
 // the same words as the title and is corrected the same way.
@@ -86,8 +87,8 @@ function readVaultKey(name) {
   let text;
   try {
     text = readFileSync(file, 'utf8');
-  } catch (e) {
-    throw new Error(`cannot read the vault at ${file}: ${e.message}`);
+  } catch {
+    return null;
   }
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -111,8 +112,8 @@ function keyClaims(key) {
 }
 
 const UNBLOCK_HINT =
-  `To unblock: Supabase dashboard -> project ${LIVE_PROJECT_REF} -> Project Settings -> API Keys ->\n` +
-  `create or reveal the service_role key, then paste it into the vault as SUPABASE_KEY_live_service.`;
+  'To unblock: run this planner through the managed Lovable Cloud write credential, or provide ' +
+  'APEX_SUPABASE_SERVICE_KEY in the runtime environment. Never paste a write key into the repository.';
 
 /** A service_role key for the live project, or null with the reason it is absent. */
 function serviceRoleKey() {
@@ -182,15 +183,16 @@ if (!reader) throw new Error('could not read the public Supabase anon key to rea
 console.log(`reading with the anon key from ${reader.name}`);
 
 const readHeaders = { apikey: reader.key, Authorization: `Bearer ${reader.key}`, Prefer: 'return=representation' };
-const restGet = async (path) => {
-  const r = await fetch(`${URL_BASE}/rest/v1/${path}`, { headers: readHeaders });
+const restPage = async ({ offset, limit }) => {
+  const path = `seo_articles?select=*&published=eq.true&order=id.asc&limit=${limit}&offset=${offset}`;
+  const r = await fetch(`${URL_BASE}/rest/v1/${path}`, {
+    headers: { ...readHeaders, Prefer: 'count=exact' },
+  });
   if (!r.ok) throw new Error(`GET ${path} -> HTTP ${r.status} ${await r.text()}`);
-  return r.text();
+  return { rows: await r.json(), total: contentRangeTotal(r.headers.get('content-range')) };
 };
 
-const rows = JSON.parse(
-  await restGet('seo_articles?select=*&published=eq.true&limit=5000'),
-);
+const rows = await readAllPublishedArticles(restPage);
 console.log(`published articles read: ${rows.length}`);
 
 // A rename must not land on a slug another article already owns, or the row update
@@ -205,9 +207,9 @@ for (const row of rows) {
   const patch = {};
   for (const f of FIELDS) {
     const v = row[f];
-    if (typeof v !== 'string' || !v) continue;
+    if (v === null || v === undefined) continue;
     const next = applyRules(v);
-    if (next !== v) patch[f] = next;
+    if (JSON.stringify(next) !== JSON.stringify(v)) patch[f] = next;
   }
   let nextSlug = applySlugRules(row.slug || '');
   let slugChanged = nextSlug !== row.slug;
@@ -291,6 +293,9 @@ if (!APPLY) {
   // is cut around the first character that actually differs, which is the only part of the
   // row a reader needs to judge the substitution.
   const aroundFirstChange = (before, after, width = 150) => {
+    if (typeof before !== 'string' || typeof after !== 'string') {
+      return [JSON.stringify(before), JSON.stringify(after)];
+    }
     let i = 0;
     while (i < before.length && i < after.length && before[i] === after[i]) i++;
     const s = Math.max(0, i - width);

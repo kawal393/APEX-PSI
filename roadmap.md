@@ -8,7 +8,7 @@
 - [x] Run types, 218 tests, 45 live MCP checks and desktop/mobile preview acceptance checks.
 - [x] Publish and pass the live copy sweep, all 117 static routes and every public acceptance check.
 - [x] Confirm article-claims is advisory in CI; dry-run correction clears the corpus without writes.
-- [ ] Apply the prepared legacy article correction — awaiting the user's choice on 1,000 articles and 33 redirected URLs.
+- [x] Audit and correct all 1,744 published articles: 272 unique articles corrected, 72 URLs renamed with old-address redirects, zero remaining findings.
 - [x] Commit and publish the completed site changes.
 
 # Brand update

@@ -101,6 +101,15 @@ export function applyCopyRules(text, rules = RULES) {
   return fixArticles(out);
 }
 
+/** Apply the same correction to reader-facing text and keyword arrays. */
+export function applyCopyRulesToField(value) {
+  if (typeof value === 'string') return applyCopyRules(value);
+  if (Array.isArray(value)) {
+    return value.map((item) => (typeof item === 'string' ? applyCopyRules(item) : item));
+  }
+  return value;
+}
+
 /**
  * Places where "a"/"an" disagrees with a phrase this table wrote. Exported so the
  * projection in scripts/article-claims-check.mjs --after-fix can count them across the

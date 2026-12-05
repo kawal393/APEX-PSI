@@ -22,7 +22,8 @@
 //                   guard before anyone spends a write key on it.
 
 import { readFileSync } from 'node:fs';
-import { RULES, applyCopyRules, articleDisagreements } from './article-copy-rules.mjs';
+import { RULES, applyCopyRules, applyCopyRulesToField, articleDisagreements } from './article-copy-rules.mjs';
+import { contentRangeTotal, readAllPublishedArticles } from './article-pagination.mjs';
 
 const SITE = process.argv[3] || 'https://www.ai-governance-standard.com';
 const REPORT_ONLY = process.argv.includes('--report');
@@ -303,20 +304,25 @@ console.log(`supabase ${creds.url} (anon key from ${creds.from})`);
 
 // ---------------------------------------------------------------- rows
 
-const rest = async (path) => {
+const restPage = async ({ offset, limit }) => {
+  const path = `seo_articles?select=*&published=eq.true&order=id.asc&limit=${limit}&offset=${offset}`;
   const r = await fetch(`${creds.url}/rest/v1/${path}`, {
-    headers: { apikey: creds.key, Authorization: `Bearer ${creds.key}` },
+    headers: {
+      apikey: creds.key,
+      Authorization: `Bearer ${creds.key}`,
+      Prefer: 'count=exact',
+    },
     signal: AbortSignal.timeout(30_000),
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
+  return { rows: await r.json(), total: contentRangeTotal(r.headers.get('content-range')) };
 };
 
 let rows;
 try {
-  rows = await rest('seo_articles?select=*&published=eq.true&limit=5000');
+  rows = await readAllPublishedArticles(restPage);
 } catch (e) {
-  console.log(`FAIL cannot read the published articles: ${e.message}`);
+  console.log(`FAIL cannot read every published article: ${e.message}`);
   process.exit(1);
 }
 console.log(`published articles: ${rows.length}`);
@@ -335,10 +341,7 @@ if (!rows.length) {
  */
 function asFixed(row) {
   const out = { ...row };
-  for (const f of FIELDS) {
-    if (typeof out[f] === 'string') out[f] = applyCopyRules(out[f]);
-    else if (Array.isArray(out[f])) out[f] = out[f].map((k) => (typeof k === 'string' ? applyCopyRules(k) : k));
-  }
+  for (const f of FIELDS) out[f] = applyCopyRulesToField(out[f]);
   if (typeof out.slug === 'string') {
     for (const [from, to] of SLUG_REWRITE_RULES) out.slug = out.slug.split(from).join(to);
   }

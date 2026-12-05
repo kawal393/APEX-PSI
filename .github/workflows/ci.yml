@@ -438,16 +438,11 @@ jobs:
           node-version: 22
       - run: npm run check:version-truth
 
-  # The 1,000 published articles are read at runtime by the site's own /articles page and
-  # were written in a batch by a generator nobody re-reads. On 15 Nov 2026 a read of every
-  # published row found 505 banned claims still live — "cryptographic truth", "tamper-proof",
-  # "irrefutable" and friends — and 33 URLs carrying one of those words. This job reads the
-  # public rows with the public anon key, so it needs no secret and measures the table the
-  # public reads.
-  #
-  # continue-on-error: the corpus is still wrong and the correction needs a service_role
-  # key for the live project, which this repository does not hold. The job stays visible
-  # so the debt is on the board; it is removed the day the corpus is corrected.
+  # The published articles are read at runtime by the site's own /articles page and were
+  # written in batches by a generator nobody re-reads. On 6 Dec 2026 the corrected paginated
+  # audit read all 1,744 rows and found 712 banned claims in 272 articles; all were corrected
+  # and 72 renamed URLs retain their old-address redirects. This job reads public rows with
+  # the public anon key, requires the exact row count and blocks deployment on any finding.
   # The words on our own pages are a claim. On 16 Nov 2026 a critique read "black box
   # recorder", "the world's first" and "3-node MPC" against their literal meaning and the
   # claim did not survive: a black box is hardware an operator cannot bypass, and our three
@@ -478,7 +473,6 @@ jobs:
       - run: npm run check:article-claims:selftest
 
   article-claims:
-    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -488,11 +482,9 @@ jobs:
       - run: npm run check:article-claims
       - name: What the published corpus would say once the fix table is applied
         if: always()
-        # In-memory only: it reads the live rows, rewrites them with the same table the
-        # fix uses and never writes. Measured 22 Nov 2026: 505 findings now, 0 after the
-        # table. This step is how the day comes when `continue-on-error` above is deleted
-        # with a number rather than a feeling — `if: always()` because the step above it is
-        # meant to go red while the debt is open, and a skipped projection tells nothing.
+        # In-memory only: it reads every live row, rewrites text and keyword arrays with
+        # the same table the fix uses and never writes. `if: always()` keeps the projection
+        # visible even when the live audit above fails, so a skipped projection tells nothing.
         run: npm run check:article-claims:after-fix
 
   # The trust anchor is the product's one trust claim: a signature that verifies
