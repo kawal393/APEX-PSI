@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { Link } from "react-router-dom";
 import { Shield, Camera, ArrowRight, Cpu, Eye, FileCheck, Fingerprint, Lock, Globe } from "lucide-react";
 
@@ -55,7 +56,7 @@ const TwoPillars = () => {
 
             <div className="space-y-3 mb-8">
               {[
-                { icon: Cpu, text: "SHA-256 + Ed25519 + LMS-W4-SHA256 signatures under an RFC 6962 Merkle root" },
+                { icon: Cpu, text: `Seal: ${SEAL_ALGORITHM}` },
                 { icon: Lock, text: "Merkle-anchored, monotonic sequence counter" },
                 { icon: Globe, text: "Compliance-Receipt HTTP header (draft-singh-psi-http-00 — filed with the IETF as revision 00 on 13 Oct 2026; an individual Internet-Draft, not an approved standard)" },
                 { icon: FileCheck, text: "Multi-node lattice attestation, permissionless verification" },

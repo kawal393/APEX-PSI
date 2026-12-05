@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -49,7 +50,7 @@ const FirebreakGate = () => {
             <h2 className="text-sm font-bold tracking-widest uppercase text-muted-foreground mb-2">Status — checked 4 Dec 2026</h2>
             <ul className="text-sm text-muted-foreground space-y-1 list-disc pl-5">
               <li><span className="text-foreground">Reference implementation:</span> Firebreak v0.4, open in the APEX PSI repository under <code className="font-mono">agent-run-envelope/v0.4</code> — core gate, gateway service and a demonstration protected system, with a runnable live demo and a private-deployment Docker pack.</li>
-              <li><span className="text-foreground">Sealing:</span> every stage is sealed as an APEX PSI receipt — SHA-256 + Ed25519 + LMS-W4-SHA256, under an RFC 6962 Merkle root, exactly as the public verifier checks it.</li>
+              <li><span className="text-foreground">Sealing:</span> every stage is sealed as an APEX PSI receipt — {SEAL_ALGORITHM}, exactly as the public verifier checks it.</li>
               <li><span className="text-foreground">Verification:</span> the independent verifier is version 1.7.0, free and open — anyone can re-check an envelope's digests, states and receipts without an account.</li>
               <li><span className="text-foreground">Settlement in the demonstration:</span> the protected system in the demo is a simulation and says so in its own records; the gate's authorisation, execution and settlement states are real and separately recorded.</li>
             </ul>

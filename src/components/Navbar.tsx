@@ -73,7 +73,7 @@ const navLinks = [
     { label: "Firebreak", href: "/firebreak", isRoute: true },
     { label: "The Standard", href: "/protocol", isRoute: true },
     { label: "IETF Drafts", href: "/drafts", isRoute: true },
-    { label: "Pricing", href: "/products", isRoute: true },
+    { label: "Pricing", href: "/pricing", isRoute: true },
   ];
 
   // The tab strip scrolls. Without an affordance it hid 17 of 23 doors behind an

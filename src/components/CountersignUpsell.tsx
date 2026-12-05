@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { Bitcoin, FileCheck, Stamp } from "lucide-react";
 import { FREE_ACCESS_STATEMENT } from "@/lib/commerce";
 
@@ -36,7 +37,7 @@ const CountersignUpsell = ({ reference, className = "" }: CountersignUpsellProps
       <ul className="space-y-1.5 text-sm text-foreground/80">
         <li className="flex items-start gap-2">
           <FileCheck className="h-4 w-4 text-gold flex-shrink-0 mt-0.5" />
-          Signed by the APEX PSI trust anchor (Ed25519 + LMS-W4-SHA256 post-quantum)
+          Signed by the APEX PSI trust anchor ({SEAL_ALGORITHM})
         </li>
         <li className="flex items-start gap-2">
           <Bitcoin className="h-4 w-4 text-gold flex-shrink-0 mt-0.5" />

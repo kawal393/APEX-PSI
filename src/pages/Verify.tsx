@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Shield, ShieldCheck, ShieldX, Hash, Clock, AlertTriangle, Copy, CheckCircle2, ExternalLink, Upload, FileJson, ArrowRight, Zap, Lock, FileCheck, Globe, Eye } from "lucide-react";
 import SovereignShield from "@/components/verify/SovereignShield";
@@ -331,6 +332,9 @@ const Verify = () => {
               <p className="text-muted-foreground max-w-xl mx-auto mb-8 text-sm sm:text-base">
                 Verify any PSI proof locally in your browser. No account required. No server calls for proof bundles.
                 Full mathematical verification of Merkle inclusion, hash integrity, and Ed25519 signatures.
+              </p>
+              <p className="text-muted-foreground max-w-xl mx-auto -mt-4 mb-8 font-mono text-xs">
+                Hosted seal: {SEAL_ALGORITHM}. The public verify-hash lookup re-checks the ML-DSA-65 and LMS signatures of each receipt that carries them.
               </p>
             </motion.div>
           </div>

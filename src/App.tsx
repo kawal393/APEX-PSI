@@ -9,6 +9,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Index from "./pages/Index";
 import Products from "./pages/Products";
+import Pricing from "./pages/Pricing";
 import CryptoCheckout from "./pages/CryptoCheckout";
 import Upgrade from "./pages/Upgrade";
 
@@ -158,6 +159,7 @@ const App = () => (
               <Route path="/index" element={<HomeLaunchRedirect />} />
               <Route path="/index.html" element={<HomeLaunchRedirect />} />
               <Route path="/products" element={<Products />} />
+              <Route path="/pricing" element={<Pricing />} />
               <Route path="/crypto" element={<CryptoCheckout />} />
               <Route path="/crypto/:ref" element={<CryptoCheckout />} />
               <Route path="/upgrade" element={<Upgrade />} />

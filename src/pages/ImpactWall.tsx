@@ -32,7 +32,7 @@ import { supabase } from "@/integrations/supabase/client";
 // The world speaks. The ledger remembers.
 //
 // Every testimony is sealed through the public notary (POST /notarize):
-// SHA-256 + Ed25519 + LMS-W4-SHA256 (post-quantum), Merkle-rooted into
+// SHA-256 + Ed25519 + ML-DSA-65 + LMS-W4-SHA256, under an RFC 6962 Merkle root (post-quantum), Merkle-rooted into
 // the live APEX ledger, and readable by anyone through the public view.
 // The seal certifies the WORDS and the TIME - never the claims inside
 // them, and never a market number. Modelled figures live in their own

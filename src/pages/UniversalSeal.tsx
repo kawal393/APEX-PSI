@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import Navbar from "@/components/Navbar";
@@ -440,6 +441,7 @@ async function apexSeal(file) {
             <span className="px-3 py-1.5 rounded-full border border-primary/30 text-primary">Merkle anchored</span>
             <span className="px-3 py-1.5 rounded-full border border-border text-muted-foreground">Verifiable forever</span>
           </div>
+          <p className="mt-4 font-mono text-xs text-muted-foreground">Hosted seal: {SEAL_ALGORITHM}.</p>
         </div>
       </section>
 

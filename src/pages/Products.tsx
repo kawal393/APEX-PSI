@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
@@ -60,7 +61,7 @@ const capabilities: Capability[] = [
       "The public hosted allowance issues your hash as a signed, timestamped and verifiable record, subject to the published capacity limit.",
     features: [
       "Signed by the APEX PSI trust anchor",
-      "Ed25519 + LMS-W4-SHA256 hybrid signature",
+      SEAL_ALGORITHM,
       "Bitcoin anchoring via OpenTimestamps (.ots included)",
       "Technical receipt with an Article 50 control reference",
       "Public receipt page at /r/<hash>, subject to service availability",

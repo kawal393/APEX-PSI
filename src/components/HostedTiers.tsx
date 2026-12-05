@@ -13,7 +13,7 @@ import { HOSTED_TIERS, RAPIDAPI_LISTING_URL, DIRECT_CHECKOUT, salesMailto } from
  * The marketplace carries a listing of these plans, not a checkout we honour:
  * hosted capacity is issued here, so that address is offered as a reference.
  */
-const HostedTiers = ({ currentTier }: { currentTier?: string }) => {
+const HostedTiers = ({ currentTier, only }: { currentTier?: string; only?: string[] }) => {
   const { toast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -45,8 +45,8 @@ const HostedTiers = ({ currentTier }: { currentTier?: string }) => {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {HOSTED_TIERS.map((tier) => {
+    <div className={`grid gap-4 md:grid-cols-2 ${only && only.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
+      {HOSTED_TIERS.filter((tier) => !only || only.includes(tier.id)).map((tier) => {
         const isCurrent = currentTier === tier.id;
         return (
           <article

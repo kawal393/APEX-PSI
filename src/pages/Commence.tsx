@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
@@ -279,7 +280,7 @@ const Commence = () => {
                 <h2 className="text-sm font-bold tracking-widest uppercase text-primary mb-3">What the seal proves</h2>
                 <ul className="text-sm text-muted-foreground space-y-2 list-disc pl-5">
                   <li>That an exact record existed in an exact state, under a declared context, at or before a stated time — sealed by its key holder.</li>
-                  <li>The public verifier checks the seal as: SHA-256 + Ed25519 + LMS-W4-SHA256, under an RFC 6962 Merkle root, anchored to Bitcoin.</li>
+                  <li>The public verifier checks the seal as: {SEAL_ALGORITHM}, anchored to Bitcoin.</li>
                   <li>That the record is unchanged since sealing — any later edit produces a different digest and fails verification.</li>
                 </ul>
               </div>

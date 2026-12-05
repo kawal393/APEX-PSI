@@ -1,11 +1,12 @@
 import { motion } from "framer-motion";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { CheckCircle2, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { FREE_ACCESS_STATEMENT } from "@/lib/commerce";
 
 const included = [
-  "Full SHA-256 + Ed25519 signing",
+  `Full seal: ${SEAL_ALGORITHM}`,
   "Merkle tree anchoring",
   "Public verification via /verify-hash",
   "Batch notarization endpoint",

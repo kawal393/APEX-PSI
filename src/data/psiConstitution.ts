@@ -205,7 +205,7 @@ export const COMPLEMENT_LINE =
 
 export const WHAT_IT_IS = [
   "A neutral, open protocol for durable evidence of digital states and their transitions.",
-  "A deterministic seal — canonical JSON (RFC 8785), SHA-256, Merkle inclusion, Ed25519 with post-quantum suites.",
+  "A deterministic seal — canonical JSON (RFC 8785), then SHA-256 + Ed25519 + ML-DSA-65 + LMS-W4-SHA256, under an RFC 6962 Merkle root.",
   "A verifier anyone can run offline, on any device, with no account.",
   "A public record of what existed, when, and whether it changed.",
 ];
