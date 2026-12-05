@@ -295,7 +295,11 @@ Deno.serve(async (req) => {
           ...(mldsa.present ? ["ML-DSA-65"] : []),
           ...(entry.pq_signature ? ["LMS-W4-SHA256"] : []),
         ].join(" + "),
-        eu_ai_act_compliance: entry.status === "APPROVED",
+        // A ledger status is not a legal conformity assessment. Keep the old
+        // field for wire compatibility, but never translate APPROVED into an EU claim.
+        predicate_check_passed: entry.status === "APPROVED",
+        eu_ai_act_compliance: null,
+        legal_compliance_assessed: false,
       }),
 
       {

@@ -46,7 +46,9 @@ interface VerificationResult extends ProofReceiptData {
   queried_at: string;
   engine: string;
   algorithm?: string;
-  eu_ai_act_compliance?: boolean;
+  predicate_check_passed?: boolean;
+  eu_ai_act_compliance?: boolean | null;
+  legal_compliance_assessed?: boolean;
   signature_valid?: boolean;
   signature_detail?: string;
   message?: string;
@@ -446,7 +448,7 @@ const Verify = () => {
                           { label: "Merkle Root", value: result.merkle_root, mono: true },
                           { label: "Action", value: result.action_summary },
                           { label: "Created", value: result.created_at ? new Date(result.created_at).toLocaleString() : null },
-                          { label: "Predicate check", value: result.eu_ai_act_compliance ? "PASSED" : "PENDING" },
+                          { label: "Predicate check", value: (result.predicate_check_passed ?? result.eu_ai_act_compliance) ? "PASSED" : "PENDING" },
                         ].filter(r => r.value).map((row) => (
                           <div key={row.label} className="flex items-start justify-between gap-4 text-sm">
                             <span className="text-muted-foreground shrink-0">{row.label}</span>
