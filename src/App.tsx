@@ -246,6 +246,7 @@ const App = () => (
               <Route path="/recipe/agent-payment" element={<AgentPaymentRecipe />} />
               <Route path="/firebreak" element={<FirebreakGate />} />
               <Route path="/commence" element={<Commence />} />
+              <Route path="/acts/:actId" element={<Commence />} />
               <Route path="/paper" element={<Paper />} />
               <Route
                 path="/tribunal"

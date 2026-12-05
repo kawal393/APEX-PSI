@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { SITE_URL } from "@/lib/site";
@@ -161,12 +161,25 @@ const ActPanel = ({ act }: { act: Commencement }) => {
 };
 
 const Commence = () => {
-  const [country, setCountry] = useState<string>(COMMENCEMENT_COUNTRIES[0]);
+  // A stranger arriving from a countdown, a search result or an agent lands on the
+  // act itself: /acts/au-adm-app or /commence?act=au-adm-app both open that act.
+  const { actId: actPathId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deepActId = actPathId ?? searchParams.get("act") ?? "";
+  const deepAct = useMemo(() => COMMENCEMENTS.find((a) => a.id === deepActId), [deepActId]);
+
+  const [country, setCountry] = useState<string>(deepAct?.country ?? COMMENCEMENT_COUNTRIES[0]);
   const acts = useMemo(() => actsForCountry(country), [country]);
-  const [actId, setActId] = useState<string>(acts[0]?.id ?? "");
+  const [actId, setActId] = useState<string>(deepAct?.id ?? acts[0]?.id ?? "");
   useEffect(() => {
-    setActId(actsForCountry(country)[0]?.id ?? "");
-  }, [country]);
+    const list = actsForCountry(country);
+    setActId(deepAct && deepAct.country === country ? deepAct.id : (list[0]?.id ?? ""));
+  }, [country, deepAct]);
+  // Keep the address bar on the act being read, so the door is shareable as it is.
+  useEffect(() => {
+    if (!actId || searchParams.get("act") === actId) return;
+    setSearchParams({ act: actId }, { replace: true });
+  }, [actId, searchParams, setSearchParams]);
   const selected = acts.find((a) => a.id === actId) ?? acts[0];
 
   return (

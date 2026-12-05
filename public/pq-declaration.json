@@ -1,0 +1,24 @@
+{
+  "declaration": "Every APEX PSI receipt sealed on or after 2026-12-05 carries an ML-DSA-65 signature (NIST FIPS 204) alongside Ed25519 and LMS-W4-SHA256, and any third party can check it without an account.",
+  "declared_at": "2026-12-05",
+  "scope": "Receipts sealed on or after declared_at. A receipt sealed before that date carries no ML-DSA-65 signature and answers mldsa65_verified: null with the algorithm string it was sealed under.",
+  "why_it_matters": "An Ed25519 signature can be forged by a quantum adversary; ML-DSA-65 is designed to resist that. A receipt sealed under this declaration is therefore expected to remain checkable after classical signatures fall, and no party can add that property to a receipt after the fact.",
+  "verify": {
+    "endpoint": "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/verify-hash",
+    "method": "GET",
+    "example_receipt": "APEX-NTR-7A5ABD07E378B50A",
+    "expect": {
+      "verified": true,
+      "algorithm": "SHA-256 + Ed25519 + ML-DSA-65 + LMS-W4-SHA256",
+      "mldsa65_verified": true,
+      "mldsa65_algorithm": "ML-DSA-65",
+      "mldsa65_standard": "NIST FIPS 204 (ML-DSA, Aug 2024)"
+    },
+    "measured": "The example above returned these fields on 2026-12-05, with a 6,618-character mldsa65_signature and mldsa65_key_source trust_anchor."
+  },
+  "limits": [
+    "This is a statement about signatures and time, not about whether the sealed content is true.",
+    "Anchoring to Bitcoin through OpenTimestamps is a separate asynchronous step and is not part of the synchronous receipt.",
+    "Offline verification and local sealing stay free; only hosted issuance is metered."
+  ]
+}
