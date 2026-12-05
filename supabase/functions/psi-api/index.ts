@@ -15,6 +15,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { rfc6962Root, reserveLmsSlots, signEd25519Strict, signMlDsa65Strict, MERKLE_PROFILE, institutionalSigningSeed } from "../_shared/psi_core.ts";
 import { lmsSignInstitutional, lmsInstitutionalPublicKey, LMS_ALGORITHM, LMS_STANDARD, LMS_LEAVES } from "../_shared/pq_lms.ts";
+import { verifyRecordMlDsa65, MLDSA65_ALGORITHM, MLDSA65_STANDARD } from "../_shared/mldsa_verify.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -229,7 +230,7 @@ async function handleVerify(hash: string | null, supabase: any, auth: AuthResult
   const { data, error } = await supabase
     .from("gallows_ledger")
     // Public verification fields only — never the owner or the action text.
-    .select("commit_id, predicate_id, phase, status, merkle_root, merkle_leaf_hash, ed25519_signature, pq_signature, pq_public_key, pq_algorithm, created_at")
+    .select("commit_id, predicate_id, phase, status, merkle_root, merkle_leaf_hash, ed25519_signature, pq_signature, pq_public_key, pq_algorithm, mldsa65_signature, mldsa65_public_key, created_at")
     .or(isDigest
       ? `commit_hash.eq.${needle},merkle_leaf_hash.eq.${needle},proof_hash.eq.${needle},challenge_hash.eq.${needle}`
       : `commit_id.eq.${needle}`)
@@ -245,6 +246,9 @@ async function handleVerify(hash: string | null, supabase: any, auth: AuthResult
     });
   }
   const e = data[0];
+  // The free public door names ML-DSA-65 for a row that carries one; this door
+  // must not answer a different algorithm string for the same receipt.
+  const mldsa = await verifyRecordMlDsa65(e);
   return json({
     verified: true, found: true,
     commit_id: e.commit_id, predicate_id: e.predicate_id, phase: e.phase, status: e.status,
@@ -254,7 +258,19 @@ async function handleVerify(hash: string | null, supabase: any, auth: AuthResult
     pq_signature: e.pq_signature ?? null,
     pq_public_key: e.pq_public_key ?? null,
     pq_algorithm: e.pq_algorithm ?? null,
-    algorithm: e.pq_signature ? "SHA-256 + Ed25519 + LMS-W4-SHA256" : "SHA-256 + Ed25519",
+    mldsa65_signature: e.mldsa65_signature ?? null,
+    mldsa65_verified: mldsa.verified,
+    mldsa65_error: mldsa.error,
+    mldsa65_public_key: mldsa.public_key,
+    mldsa65_key_source: mldsa.key_source,
+    mldsa65_algorithm: mldsa.present ? MLDSA65_ALGORITHM : null,
+    mldsa65_standard: mldsa.present ? MLDSA65_STANDARD : null,
+    algorithm: [
+      "SHA-256",
+      "Ed25519",
+      ...(mldsa.present ? ["ML-DSA-65"] : []),
+      ...(e.pq_signature ? ["LMS-W4-SHA256"] : []),
+    ].join(" + "),
     created_at: e.created_at, queried_hash: clean,
     queried_at: new Date().toISOString(),
     engine: "APEX PSI v1",
