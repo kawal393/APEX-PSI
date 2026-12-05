@@ -225,7 +225,7 @@ anchoring, not on the count of nodes.
 
 ════════════════════════════════════════════════════════════════
 
-4. SOVEREIGN TRIBUNAL
+4. INSTITUTIONAL REVIEW RECORDS
 
 The Institutional Anchor Panel is the human review path relied on for
 EU AI Act Article 14 (Human Oversight). Its implemented shape is:

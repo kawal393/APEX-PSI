@@ -1,3 +1,15 @@
+# Live truth closure (6 Dec 2026)
+- [x] Prove the public receipt lookup checks ML-DSA-65 on APEX-NTR-7A5ABD07E378B50A.
+- [x] Deploy the current verify-hash and apex-psi-mcp functions.
+- [x] Correct /protocol naming, regulatory and C2PA claims, trust-anchor wording and changelog.
+- [x] Align /commence and sibling public pages with the full hosted signature suite.
+- [x] Verify the database receipt count (6,788 at 2026-12-05 19:48 UTC).
+- [x] Update funding.json with that verified count.
+- [x] Run types, 218 tests, 45 live MCP checks and desktop/mobile preview acceptance checks.
+- [ ] Publish, then run the live copy/link sweep and repeat acceptance checks on the public domain.
+- [x] Confirm article-claims is advisory in CI; dry-run correction clears the corpus without writes.
+- [ ] Commit and publish the completed site changes.
+
 # Brand update
 
 # Agent door release (25 Nov 2026)

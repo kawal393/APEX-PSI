@@ -6,7 +6,7 @@ export default defineTool({
   name: "seal",
   title: "Seal a decision to the APEX PSI ledger",
   description:
-    "Mint a post-quantum verifiable receipt for a machine action or decision. Canonicalises the payload, signs it (SHA-256 + Ed25519 + LMS-W4-SHA256), records it in the append-only ledger, and returns a receipt id that any agent can later re-check with verify_hash. This is the write half of the trust handshake.",
+    "Mint a verifiable receipt for a machine action or decision. New hosted receipts carry SHA-256 + Ed25519 + ML-DSA-65 + LMS-W4-SHA256 under an RFC 6962 Merkle root; legacy receipts report only the signatures they carry. Returns a receipt id that any agent can later re-check with verify_hash.",
   inputSchema: {
     decision: z
       .string()

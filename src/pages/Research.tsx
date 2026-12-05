@@ -24,13 +24,13 @@ interface Publication {
 const defaultPubs: Publication[] = [
   {
     id: "ietf",
-    title: "draft-singh-psi, revision 01: Proof of Sovereign Integrity (PSI) - A Cryptographic Protocol for Verifiable AI Regulatory Compliance",
+    title: "draft-singh-psi, revision 01 — historical submission superseded by revision 02",
     authors: "K. Singh",
     publication_date: "2026-08",
     pub_type: "ietf",
     source_name: "IETF Datatracker",
     url: "https://datatracker.ietf.org/doc/draft-singh-psi/",
-    description: "Internet-Draft defining the PSI Protocol - a framework for cryptographic evidence of AI regulatory compliance using commit-prove-verify pipelines and independent review-panel governance. The filed revision 01 (submitted 30 August 2026, expires 3 March 2027) claimed a mechanism we do not implement: zero-knowledge commitments and multi-party computation. What the deployed reference implementation actually provides is SHA-256 hashing over RFC 8785 canonicalised input, Ed25519 signatures and Merkle inclusion proofs, specified as the PSI-SEAL/1.0.0 schema. Revision 02 (filed 13 October 2026) withdraws those zero-knowledge and multi-party computation claims and defines PSI as signed, Merkle-committed receipts proving integrity, origin and ordering. Cite revision 02.",
+    description: "Internet-Draft defining the PSI Protocol - a framework for cryptographic evidence of AI regulatory compliance using commit-prove-verify pipelines and independent review-panel governance. The filed revision 01 (submitted 30 August 2026, expires 3 March 2027) claimed a mechanism we do not implement: zero-knowledge commitments and multi-party computation. What the deployed reference implementation actually provides is SHA-256 hashing over RFC 8785 canonicalised input, Ed25519 signatures and Merkle inclusion proofs, specified as the PSI-SEAL/1.0.0 schema. Revision 02 (filed 13 October 2026) withdraws those zero-knowledge and multi-party computation claims, uses the name Proof of Stateful Integrity, and defines PSI as signed, Merkle-committed receipts proving integrity, origin and ordering. Cite revision 02.",
     is_own: true,
     featured: true,
   },

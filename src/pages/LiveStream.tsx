@@ -5,6 +5,7 @@ import LiveSealStream from "@/components/protocol/LiveSealStream";
 import ProtocolHealth from "@/components/protocol/ProtocolHealth";
 import AutoVerifier from "@/components/protocol/AutoVerifier";
 import { SITE_URL } from "@/lib/site";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 
 export default function LiveStream() {
   return (
@@ -13,7 +14,7 @@ export default function LiveStream() {
         <title>Live Seal Stream & Protocol Health — Apex PSI — Universal Verification Protocol</title>
         <meta
           name="description"
-          content="Real-time feed of every APEX PSI attestation: hash, timestamp, Ed25519 and LMS-W4-SHA256 signatures, and Bitcoin anchor status."
+          content={`Live feed of APEX PSI attestations: hash, timestamp, the signatures each receipt carries, and Bitcoin anchor status. New hosted receipts use ${SEAL_ALGORITHM}.`}
         />
         <link rel="canonical" href={`${SITE_URL}/stream`} />
       </Helmet>

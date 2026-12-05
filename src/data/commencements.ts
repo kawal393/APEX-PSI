@@ -1,3 +1,5 @@
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
+
 // Commencement calendar — the one-seat front door data.
 //
 // Every entry is drawn from research reports already on file, read 5 Dec 2026:
@@ -31,8 +33,8 @@ export interface Fulfilment {
 export const STANDARD_PACK_CONTENTS: string[] = [
   "The artefact bytes exactly as sealed — the pack holds the record itself, not a summary of it",
   "The receipt ID, the timestamp, and the artefact's SHA-256 digest",
-  "The signatures the public verifier checks: Ed25519 and LMS-W4-SHA256 over the record",
-  "Merkle inclusion under the RFC 6962 profile — the record's leaf and its inclusion path to the published root",
+  `The signature and inclusion suite the public verifier checks: ${SEAL_ALGORITHM}`,
+  "The record's Merkle leaf and its inclusion path to the published root",
   "The Bitcoin anchor reference, once the batch containing the record has been anchored — anchoring is a separate, later step, not part of the synchronous receipt",
   "Verification instructions: how any holder checks the pack free, offline, without an account and without trusting the operator",
 ];

@@ -53,10 +53,10 @@ const STANDARDS = [
 
 const ARTICLE_MAP = [
   { art: "Article 12", title: "Record-Keeping", impl: "SHA-256 hash-chained audit trail, monotonic sequence counter, Merkle inclusion proofs." },
-  { art: "Article 14", title: "Human Oversight", impl: "5-second review pause, open public review, 3-of-5 ratification." },
-  { art: "Article 15", title: "Accuracy & Robustness", impl: "3-node redundant quorum, Ed25519 signatures, digest-only privacy (only hashes published)." },
-  { art: "Article 50", title: "Transparency", impl: "In-band signed metadata + C2PA Content Credentials for all synthetic content." },
-  { art: "Article 52", title: "Transparency for AI Systems", impl: "Compliance-Receipt HTTP header on every AI response." },
+  { art: "Article 14", title: "Human Oversight", impl: "Configured intervention controls and optional signed review records; no certification of reviewer identity or authority." },
+  { art: "Article 15", title: "Accuracy & Robustness", impl: "APEX-operated redundant checks, signed receipts and fingerprint-only hosted storage; not an accuracy or security certification." },
+  { art: "Article 50", title: "Transparency", impl: "Optional provenance metadata and an informative C2PA JSON view — not a signed C2PA manifest or legal conformity claim." },
+  { art: "Article 52", title: "Transparency for AI Systems", impl: "A configured runtime adapter can attach a Compliance-Receipt header; it is not present on every AI response." },
 ];
 
 const PUBLIC_KEY_HEX = "59304685328b3cfa6ec712d66250d0f964bb9f92161e65e2e5835a873f104724";

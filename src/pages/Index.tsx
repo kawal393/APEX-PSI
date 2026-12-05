@@ -45,6 +45,7 @@ import HomeExploreDirectory from "@/components/HomeExploreDirectory";
 import HomeLiveSeal from "@/components/HomeLiveSeal";
 import { Helmet } from "react-helmet-async";
 import { useEffect, useState } from "react";
+import { SEAL_ALGORITHM } from "@/lib/seal-algorithm";
 
 const Index = () => {
   const [activeView, setActiveView] = useState<HomeView>(() => viewFromHash());
@@ -106,7 +107,7 @@ const Index = () => {
           applicationCategory: "SecurityApplication",
           operatingSystem: "Any",
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-          description: "Open-source cryptographic evidence protocol for AI governance. Publicly verifiable seal: SHA-256, Ed25519 and LMS-W4-SHA256 signatures under an RFC 6962 Merkle root.",
+          description: `Open-source cryptographic evidence protocol for AI governance. New hosted receipts use ${SEAL_ALGORITHM}; legacy receipts report the signatures they actually carry.`,
         })}</script>
       </Helmet>
       <div className="min-h-screen bg-background text-foreground overflow-x-clip">
