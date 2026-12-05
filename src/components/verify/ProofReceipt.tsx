@@ -161,6 +161,10 @@ const ProofReceipt = ({ data }: { data: ProofReceiptData }) => {
           </span>
         )}
       </AnchorState>
+
+      <p className="border-t border-border pt-3 text-[11px] text-muted-foreground">
+        A cryptographic receipt, not a verdict.
+      </p>
     </div>
   );
 };

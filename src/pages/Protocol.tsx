@@ -268,7 +268,7 @@ const Protocol = () => {
                   t: "Compliance-Receipt HTTP Header",
                   tag: "Optional",
                   items: [
-                    "draft-singh-psi-http-00 — filed with the IETF as revision 00 on 13 Oct 2026, not an approved standard",
+                    "draft-singh-psi-http-00 — filed with the IETF as revision 00 on 13 Oct 2026",
                     "A configured runtime adapter can attach a signed receipt to an AI API response",
                     "Issuer metadata is published at /.well-known/compliance-receipt",
                   ],
