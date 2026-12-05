@@ -4,7 +4,7 @@
 // Returns only the user's own plan state; never any Stripe secret.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14?target=deno";
-import { TIER_DAILY_LIMIT, FREE_DAILY_LIMIT, TIER_PRICE_ID, TIER_LABEL } from "../_shared/tiers.ts";
+import { TIER_DAILY_LIMIT, FREE_DAILY_LIMIT, TIER_LABEL, tierForPriceId } from "../_shared/tiers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,15 +13,6 @@ const corsHeaders = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-/** Map a Stripe price id back to the hosted tier it grants. */
-function tierForPrice(priceId: string | null | undefined): string | null {
-  if (!priceId) return null;
-  for (const [tier, id] of Object.entries(TIER_PRICE_ID)) {
-    if (id === priceId) return tier;
-  }
-  return null;
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -52,7 +43,7 @@ Deno.serve(async (req) => {
       customerId = customers.data[0].id;
       const subs = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 5 });
       for (const sub of subs.data) {
-        const mapped = tierForPrice(sub.items.data[0]?.price?.id);
+        const mapped = tierForPriceId(sub.items.data[0]?.price?.id);
         if (!mapped) continue;
         // If several are active, keep the highest capacity.
         if (tier === "free" || (TIER_DAILY_LIMIT[mapped] ?? 0) > (TIER_DAILY_LIMIT[tier] ?? 0)) {
@@ -61,6 +52,37 @@ Deno.serve(async (req) => {
           subscriptionId = sub.id;
           const end = (sub as unknown as { current_period_end?: number }).current_period_end;
           currentPeriodEnd = end ? new Date(end * 1000).toISOString() : null;
+        }
+      }
+    }
+
+    // Finding no active plan is not evidence of anything. A customer lookup that
+    // missed, a price this account does not map, or a Stripe read that failed must
+    // never take capacity away from someone the webhook already provisioned.
+    if (tier === "free") {
+      const { data: stored } = await supabase
+        .from("notary_subscriptions")
+        .select("tier,daily_limit,status,stripe_subscription_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (stored?.status === "active" && stored.stripe_subscription_id) {
+        let stillActive = true;
+        try {
+          const sub = await stripe.subscriptions.retrieve(stored.stripe_subscription_id);
+          stillActive = sub.status === "active" || sub.status === "trialing";
+        } catch {
+          // A failed read is not a cancellation.
+          stillActive = true;
+        }
+        if (stillActive) {
+          return json({
+            tier: stored.tier,
+            label: TIER_LABEL[stored.tier] ?? stored.tier,
+            daily_limit: stored.daily_limit,
+            subscribed: true,
+            current_period_end: null,
+            note: "Held from the provisioned record: Stripe did not confirm a change.",
+          });
         }
       }
     }

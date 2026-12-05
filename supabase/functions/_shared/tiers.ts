@@ -41,3 +41,14 @@ export const TIER_LABEL: Record<string, string> = {
   scale: "Ultra",
   government: "Institutional",
 };
+
+/** Map a Stripe price id back to the hosted tier it grants, or null when the
+ *  price is not one we provision. A price we do not recognise must never be
+ *  guessed into a paid tier. */
+export function tierForPriceId(priceId: string | null | undefined): string | null {
+  if (!priceId) return null;
+  for (const [tier, id] of Object.entries(TIER_PRICE_ID)) {
+    if (id === priceId) return tier;
+  }
+  return null;
+}

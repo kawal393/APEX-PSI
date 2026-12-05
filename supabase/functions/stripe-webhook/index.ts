@@ -4,11 +4,28 @@
 // to the free commons limit. Runs with the service role; verified by signature.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14?target=deno";
-import { TIER_DAILY_LIMIT, FREE_DAILY_LIMIT } from "../_shared/tiers.ts";
+import { TIER_DAILY_LIMIT, FREE_DAILY_LIMIT, tierForPriceId } from "../_shared/tiers.ts";
 import { sendMail } from "../_shared/mail.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+/** The buyer of a Stripe Payment Link has no account yet, so the only identity
+ *  the session carries is the email they paid with. Walk the auth users for it;
+ *  the base is small and this runs once per sale. */
+async function findUserIdByEmail(
+  supabase: ReturnType<typeof createClient>,
+  email: string,
+): Promise<string | null> {
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || !data?.users?.length) return null;
+    const hit = data.users.find((u) => (u.email || "").toLowerCase() === email);
+    if (hit) return hit.id;
+    if (data.users.length < 1000) return null;
+  }
+  return null;
+}
 
 Deno.serve(async (req) => {
   let rawBody: string;
@@ -18,7 +35,9 @@ Deno.serve(async (req) => {
     return json({ error: "unreadable body" }, 400);
   }
 
-  const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
+  const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+  if (!stripeKey) return json({ error: "card checkout is not configured" }, 503);
+  const stripe = new Stripe(stripeKey, {
     httpClient: Stripe.createFetchHttpClient(),
   });
 
@@ -81,18 +100,65 @@ Deno.serve(async (req) => {
     }
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
-      if (session.mode === "subscription" && session.metadata?.user_id) {
-        const userId = session.metadata.user_id;
-        const tier = session.metadata.tier || "builder";
+      if (session.mode === "subscription") {
+        // A Payment Link session carries no metadata, so the tier is read from the
+        // price the buyer actually paid. A price we do not provision is never
+        // guessed into a paid tier.
+        let tier = session.metadata?.tier || "";
+        if (!tier && session.subscription) {
+          const sub = await stripe.subscriptions.retrieve(String(session.subscription));
+          tier = tierForPriceId(sub.items?.data?.[0]?.price?.id) ?? "";
+        }
+        if (!tier) {
+          console.error("checkout completed on a price this account does not provision", String(session.id));
+          return json({ received: true, provisioned: false, reason: "unmapped price" });
+        }
+
+        // The advertised door is "pay by card, no account": the buyer is whoever
+        // paid, identified by the email on the session.
+        const email = String(session.customer_details?.email || session.customer_email || "").toLowerCase();
+        let userId = session.metadata?.user_id || "";
+        if (!userId && email) {
+          userId = (await findUserIdByEmail(supabase, email)) ?? "";
+          if (!userId) {
+            const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+              email,
+              email_confirm: true,
+            });
+            if (createErr || !created?.user?.id) {
+              console.error("could not attach a paid session to an account", createErr?.message ?? "no user");
+              // A paid session must not be lost: 500 makes Stripe retry until it lands.
+              return json({ error: "buyer account could not be attached" }, 500);
+            }
+            userId = created.user.id;
+          }
+        }
+        if (!userId) {
+          console.error("checkout completed with no buyer identity", String(session.id));
+          return json({ error: "no buyer identity on the session" }, 500);
+        }
+
+        const dailyLimit = TIER_DAILY_LIMIT[tier] ?? FREE_DAILY_LIMIT;
         await supabase.from("notary_subscriptions").upsert({
           user_id: userId,
           tier,
-          daily_limit: TIER_DAILY_LIMIT[tier] ?? FREE_DAILY_LIMIT,
+          daily_limit: dailyLimit,
           stripe_customer_id: String(session.customer ?? ""),
           stripe_subscription_id: String(session.subscription ?? ""),
           status: "active",
           updated_at: new Date().toISOString(),
         }, { onConflict: "user_id" });
+
+        // What was paid for is live the moment the payment lands. The buyer must
+        // not have to sign in and click anything to receive the capacity.
+        await supabase.from("notary_api_keys")
+          .update({
+            tier,
+            daily_limit: dailyLimit,
+            stripe_subscription_id: session.subscription ? String(session.subscription) : null,
+          })
+          .eq("user_id", userId)
+          .eq("revoked", false);
       }
     } else if (
       event.type === "customer.subscription.deleted" ||
@@ -121,7 +187,7 @@ Deno.serve(async (req) => {
           if (newStatus === "canceled") {
             // Paid keys lose their elevated limit; the commons stays free.
             await supabase.from("notary_api_keys")
-              .update({ daily_limit: FREE_DAILY_LIMIT })
+              .update({ tier: "free", daily_limit: FREE_DAILY_LIMIT })
               .eq("stripe_subscription_id", subId);
           }
           // Automatic, polite notice — no operator action needed.
