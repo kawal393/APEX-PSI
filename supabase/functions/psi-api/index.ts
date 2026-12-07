@@ -230,7 +230,7 @@ async function handleVerify(hash: string | null, supabase: any, auth: AuthResult
   const { data, error } = await supabase
     .from("gallows_ledger")
     // Public verification fields only — never the owner or the action text.
-    .select("commit_id, predicate_id, phase, status, merkle_root, merkle_leaf_hash, ed25519_signature, pq_signature, pq_public_key, pq_algorithm, mldsa65_signature, mldsa65_public_key, created_at")
+    .select("commit_id, predicate_id, phase, status, merkle_root, merkle_leaf_hash, ed25519_signature, pq_signature, pq_public_key, pq_algorithm, mldsa65_signature, created_at")
     .or(isDigest
       ? `commit_hash.eq.${needle},merkle_leaf_hash.eq.${needle},proof_hash.eq.${needle},challenge_hash.eq.${needle}`
       : `commit_id.eq.${needle}`)
