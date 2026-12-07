@@ -81,6 +81,13 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Batch sealing needs a signed-in account or an API key; anonymous visitors use the single /notarize door.
+    if (!userId) {
+      return new Response(JSON.stringify({
+        error: "Sign in or send an API key to seal batches. Single receipts remain available without an account at /notarize.",
+      }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     if (tier === "free" && decisions.length > 20) {
       return new Response(JSON.stringify({
         error: "Public batches are limited to 20 decisions (the public per-minute allowance). Use an API key for batches up to 100.",

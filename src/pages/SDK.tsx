@@ -363,8 +363,8 @@ const receipt = await response.json();
               </CardHeader>
               <CardContent>
                 <p className="text-engine-muted text-sm mb-4">
-                  Notarize up to 100 AI decisions in a single API call. All decisions share a single
-                  cumulative Merkle root for batch integrity.
+                  Notarize up to 100 AI decisions in a single API call (requires an API key or sign-in).
+                  All decisions share a single cumulative Merkle root for batch integrity.
                 </p>
                 <div className="relative">
                   <pre className="bg-engine-bg border border-engine-border rounded p-4 overflow-x-auto text-xs">
@@ -372,7 +372,7 @@ const receipt = await response.json();
   process.env.APEX_ENDPOINT + "/notarize-batch",
   {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-apex-api-key": process.env.APEX_API_KEY },
     body: JSON.stringify({
       decisions: [
         { decision: "Approved loan #4521", model_id: "gpt-4", predicate: "EU_ART_12" },
