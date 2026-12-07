@@ -4,6 +4,7 @@
 // (instant indexing on Bing, Yandex, Seznam, Naver).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isInternalCall, resolveCaller } from "../_shared/caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -130,6 +131,15 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    // Admins and internal jobs only: this spends paid AI and publishes articles.
+    if (!isInternalCall(req)) {
+      const caller = await resolveCaller(req);
+      if (!caller.isAdmin) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: caller.userId ? 403 : 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -138,7 +148,8 @@ Deno.serve(async (req) => {
 
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
     const requestedCount = Math.min(Math.max(Number(body.count) || 1, 1), 12);
-    const customTopic: string | undefined = body.topic;
+    const customTopic: string | undefined =
+      typeof body.topic === "string" && body.topic.trim() ? body.topic.trim().slice(0, 200) : undefined;
 
     const results: any[] = [];
     for (let i = 0; i < requestedCount; i++) {

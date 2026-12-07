@@ -40,19 +40,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Get reviews (public: verdict + auditor info, no rationale)
+    // Public view: aggregate tallies only. Individual votes and auditor identities stay private.
     const { data: reviews } = await serviceClient
       .from("tribunal_reviews")
-      .select("verdict, created_at, auditor_id, tribunal_auditors(auditor_name, organization, jurisdiction)")
+      .select("verdict")
       .eq("commit_id", commitId);
 
-    const votes = (reviews || []).map((r: any) => ({
-      verdict: r.verdict,
-      created_at: r.created_at,
-      auditor_name: r.tribunal_auditors?.auditor_name || "Unknown",
-      organization: r.tribunal_auditors?.organization || "Unknown",
-      jurisdiction: r.tribunal_auditors?.jurisdiction || "Unknown",
-    }));
+    const votes = (reviews || []).map((r: any) => ({ verdict: r.verdict as string }));
 
     const approvals = votes.filter((v) => v.verdict === "approve").length;
     const rejections = votes.filter((v) => v.verdict === "reject").length;
@@ -72,7 +66,6 @@ Deno.serve(async (req) => {
       phase: ledger.phase,
       mpc_status: ledger.status,
       tribunal: {
-        votes,
         approvals,
         rejections,
         abstentions,
