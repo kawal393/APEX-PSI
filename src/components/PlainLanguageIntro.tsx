@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 const PILLARS = [
   { title: "Shared record", body: "Two organisations can check the same receipt and reach the same answer, without trusting each other's internal systems." },
   { title: "Accountable automation", body: "Actions taken by software and AI agents can carry a receipt showing what was committed, by which key, and when." },
-  { title: "Open to everyone", body: "The specification and verifier are free and work offline. Hosted sealing at higher volume is an optional paid service." },
+  { title: "Open to everyone", body: "The specification and verifier are free and work offline. Hosted sealing is free at every tier — a higher tier adds capacity, never a finding." },
 ];
 
 export default function PlainLanguageIntro() {
