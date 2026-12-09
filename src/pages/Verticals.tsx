@@ -106,7 +106,7 @@ export default function Verticals() {
 
         <section className="mt-20 border border-gold/40 p-6">
           <h2 className="text-xl font-black uppercase">Implement a profile</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Verification is free and works offline. Hosted sealing has a free allowance; higher volume is available on paid plans.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Verification is free and works offline. Hosted sealing has a free allowance; higher volume runs on the free Pro and Ultra tiers.</p>
           <div className="mt-4 flex flex-wrap gap-4 font-mono text-xs uppercase tracking-wider">
             <Link to="/verify" className="text-gold underline">Verify a receipt</Link>
             <Link to="/api" className="text-gold underline">API reference</Link>

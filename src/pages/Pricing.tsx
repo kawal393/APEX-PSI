@@ -22,7 +22,7 @@ const Pricing = () => {
         <title>Pricing — APEX PSI</title>
         <meta
           name="description"
-          content="APEX PSI hosted plans: Free $0 (100 receipts per day, no key), Pro $11 per month (2,000 per day), Ultra $55 per month (20,000 per day). Verification is free forever."
+          content="APEX PSI hosted plans: Free $0 (100 receipts per day, no key), Pro $0 (2,000 per day), Ultra $0 (20,000 per day) — every hosted tier free forever. Verification is free forever."
         />
         <link rel="canonical" href={`${SITE_URL}/pricing`} />
       </Helmet>
@@ -52,7 +52,7 @@ const Pricing = () => {
 
           <div className="mt-10 grid gap-4 md:grid-cols-2">
             <div className="rounded-lg border border-border bg-card/40 p-6">
-              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-gold">Already paying?</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-gold">Already have a key?</p>
               <p className="mt-3 text-sm text-muted-foreground">
                 Your managed key and today's usage are on the{" "}
                 <Link to="/upgrade" className="font-bold text-gold hover:underline">upgrade page</Link>.

@@ -88,7 +88,7 @@ const DRIP_EMAILS = [
             </td>
           </tr>
         </table>
-        <p style="color:#a89878;line-height:1.7;">Sealing is free up to 100 records a day. API keys that raise the cap cost <strong style="color:#e8e0d0;">$11 or $55 a month</strong>. Checking any published receipt is free for everyone, forever. Nothing that changes a finding, a result or a record is for sale.</p>
+        <p style="color:#a89878;line-height:1.7;">Sealing is free up to 100 records a day. API keys that raise the cap are <strong style="color:#e8e0d0;">free too — every hosted tier is free forever</strong>. Checking any published receipt is free for everyone, forever. Nothing that changes a finding, a result or a record is for sale.</p>
         <div style="text-align:center;margin:32px 0;">
           <a href="https://ai-governance-standard.com/engine" style="display:inline-block;padding:14px 32px;background:#d4a017;color:#0a0b0f;text-decoration:none;border-radius:8px;font-weight:bold;font-size:14px;">Run the free verification engine →</a>
         </div>

@@ -70,9 +70,9 @@ export const EN_SOURCE: Record<string, unknown> = {
   },
   "apiKeyHook": {
     "eyebrow": "Need production throughput?",
-    "body": "Free: 100 hosted receipts a day, no key. Pro {{proPrice}}/mo raises it to {{proCap}}/day; Ultra {{ultraPrice}}/mo to {{ultraCap}}/day. Pay by card and your key appears on screen.",
+    "body": "Free: 100 hosted receipts a day, no key. Pro raises it to {{proCap}}/day; Ultra to {{ultraCap}}/day — every tier free forever. Get a key and it appears on screen.",
     "cta": "Get instant API key",
-    "free": "Verification, the specification and self-hosting stay free forever · a plan buys capacity, never a finding"
+    "free": "Verification, the specification and self-hosting stay free forever · a plan adds capacity, never a finding"
   },
   "homeSeal": {
     "eyebrow": "Universal compliance sandbox",

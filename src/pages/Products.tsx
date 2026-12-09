@@ -264,7 +264,7 @@ const Products = ({ embedded = false }: { embedded?: boolean }) => {
               <h2 className="text-3xl font-bold md:text-5xl">Start within the public allowance. Scale when needed.</h2>
               <p className="mx-auto mt-4 max-w-3xl text-sm text-muted-foreground">
                 These limits apply to infrastructure operated by APEX. Offline verification and self-hosted use remain free and independent.
-                The same products are available here and on external marketplaces — buy through whichever channel you already use.
+                The same products are listed here and on external marketplaces — hosted capacity is issued here, free.
               </p>
             </div>
             <HostedTiers />
@@ -303,7 +303,7 @@ const Products = ({ embedded = false }: { embedded?: boolean }) => {
                 What is provided
               </p>
               <h2 className="text-3xl md:text-5xl font-bold">
-                Free to check. <span className="text-gold-gradient">Only volume is billed.</span>
+                Free to check. <span className="text-gold-gradient">Free at every tier.</span>
               </h2>
             </div>
 
@@ -315,7 +315,8 @@ const Products = ({ embedded = false }: { embedded?: boolean }) => {
 
             <p className="text-xs text-muted-foreground text-center mt-8 max-w-3xl mx-auto">
               Independent verification is not a product and remains free forever. APEX-hosted capacity
-              beyond the public allowance is an operated product, arranged directly. Historical changes
+              beyond the public allowance runs on the same free tiers — Pro and Ultra raise the daily
+              cap, free forever. Historical changes
               remain dated on the <Link to="/corrections" className="text-gold hover:underline">corrections register</Link>.
             </p>
           </div>

@@ -129,7 +129,7 @@ const Upgrade = () => {
         <title>API access — Apex PSI</title>
         <meta
           name="description"
-          content="Independent verification is free forever. Pro and Ultra raise APEX-hosted capacity by card or marketplace; Institutional is arranged directly."
+          content="Independent verification is free forever. Pro and Ultra raise APEX-hosted capacity — every hosted tier is free forever; Institutional is arranged directly."
         />
         <link rel="canonical" href={`${SITE_URL}/upgrade`} />
         <meta name="robots" content="noindex" />
@@ -143,7 +143,7 @@ const Upgrade = () => {
         <p className="mb-10 max-w-3xl text-sm leading-relaxed text-muted-foreground">
           Independent verification and self-hosted use stay free. The public APEX-hosted allowance is 20 receipts per
           minute and 100 per day without an account or key. Pro and Ultra raise hosted capacity; Institutional adds
-          service commitments. Paid capacity never changes a verification result.
+          service commitments. Higher capacity never changes a verification result.
         </p>
 
         {status === "success" && (

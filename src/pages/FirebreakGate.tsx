@@ -119,8 +119,8 @@ const FirebreakGate = () => {
           <section className="mb-12 border border-border p-6">
             <h2 className="text-sm font-bold tracking-widest uppercase text-primary mb-3">Run it, check it</h2>
             <p className="text-sm text-muted-foreground mb-3">
-              The protocol and the verifier stay free. Hosted sealing is tiered — Free ($0), Pro ($11/month) and
-              Ultra ($55/month) — and Firebreak itself is deployed privately, inside your own boundary, from the
+              The protocol and the verifier stay free. Hosted sealing is tiered — Free, Pro and Ultra, every
+              tier $0, free forever — and Firebreak itself is deployed privately, inside your own boundary, from the
               deployment pack in the repository.
             </p>
             <div className="flex flex-wrap gap-4 text-xs uppercase tracking-widest">
