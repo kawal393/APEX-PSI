@@ -11,7 +11,7 @@ const DRAFTS: Draft[] = [
   { name: "draft-singh-psi", rev: "02", title: "Proof of Stateful Integrity (PSI): Signed, Merkle-Committed Receipts for Digital Records", group: "Core" },
   { name: "draft-singh-psi-merkle", rev: "01", title: "PSI Merkle Commitment Profile (RFC6962-SHA256)", group: "Core" },
   { name: "draft-singh-psi-http", rev: "00", title: "The Compliance-Receipt HTTP Response Header Field", group: "Core" },
-  { name: "draft-singh-psi-agent", rev: "03", title: "Binding Decisions and Settlements to Agent Action Records", group: "Core", html: false },
+  { name: "draft-singh-psi-agent", rev: "04", title: "Binding Decisions and Settlements to Agent Action Records", group: "Core", html: false },
   { name: "draft-singh-psi-age-assurance", rev: "01", title: "PSI Age Assurance Decision Receipts", group: "Profiles" },
   { name: "draft-singh-apex-psi-02", rev: "01", title: "PSI-02: Receipts for Carbon Sequestration Measurement Records", group: "Profiles" },
   { name: "draft-singh-apex-psi-03", rev: "02", title: "PSI-03: Receipts for Virtual Power Plant Dispatch Records", group: "Profiles" },
@@ -38,7 +38,7 @@ const Drafts = () => (
             {DRAFTS.length} individual Internet-Drafts, checked against the IETF Datatracker on
             13 October 2026 and the agent series again on 16 November 2026. None is an IETF
             standard or adopted by a working group. Each expires 16 April 2027 unless revised;
-            draft-singh-psi-agent-03 expires 19 May 2027.
+            draft-singh-psi-agent-04 expires 13 June 2027.
           </p>
           {["Core", "Profiles"].map((g) => (
             <section key={g} className="mb-10">
@@ -62,6 +62,47 @@ const Drafts = () => (
               </div>
             </section>
           ))}
+          <section className="mb-10">
+            <h2 className="text-sm font-bold tracking-widest uppercase text-muted-foreground mb-3">Filed 10 December 2026</h2>
+            <div className="border border-border divide-y divide-border">
+              <div className="p-4 flex flex-col md:flex-row md:items-center gap-3 justify-between">
+                <div className="min-w-0">
+                  <p className="font-mono text-sm text-primary break-all">draft-singh-psi-agent-04</p>
+                  <p className="text-sm text-foreground">Binding Decisions and Settlements to Agent Action Records</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Submitted to the IETF datatracker on 10 December 2026. It supersedes the -03
+                    (submission 172443, posted 15 November 2026), and adds a section mapping the
+                    envelope to agent audit trails and an informative appendix carrying the Agent
+                    Run Envelope, the gateway deployment, and the public demonstration of
+                    4 December 2026 with its receipts. It is a published Internet-Draft: an
+                    independent open specification under IETF technical review, not yet on the RFC
+                    standards track and adopted by no working group. The -03 stays in the repository, byte for byte,
+                    as the record of what was posted before it.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-4 text-xs uppercase tracking-wider shrink-0">
+                  <a className="underline hover:text-primary" href="https://datatracker.ietf.org/doc/draft-singh-psi-agent/" target="_blank" rel="noopener noreferrer">Datatracker</a>
+                  <a className="underline hover:text-primary" href="https://www.ietf.org/archive/id/draft-singh-psi-agent-04.txt" target="_blank" rel="noopener noreferrer">Registry copy</a>
+                  <a className="underline hover:text-primary" href="/ietf/draft-singh-psi-agent-04.txt" target="_blank" rel="noopener noreferrer">Our copy</a>
+                </div>
+              </div>
+              <div className="p-4">
+                <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-2">Its own fingerprint, checkable without us</p>
+                <pre className="font-mono text-[11px] leading-5 whitespace-pre-wrap break-all text-foreground/80">sha256   fd5db7373bac3a401a7512008a57efe904f43eeb95335c14e77df18191d1a56c
+bytes    50,634 · lines 1,175 · pages 21
+posted    10 December 2026
+expires   13 June 2027
+check    sha256sum public/ietf/draft-singh-psi-agent-04.txt
+         curl -s https://www.ietf.org/archive/id/draft-singh-psi-agent-04.txt | sha256sum</pre>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Recompute the digest from the registry's copy above and it either matches or it
+                  does not. Nothing in this block asks you to trust us. It records that the registry
+                  received these bytes on that date and posted them — not that the text is correct,
+                  adopted or approved.
+                </p>
+              </div>
+            </div>
+          </section>
           <section className="mb-10">
             <h2 className="text-sm font-bold tracking-widest uppercase text-muted-foreground mb-3">Filed 15 November 2026</h2>
             <div className="border border-border divide-y divide-border">

@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 
-const DRAFT_ID = "draft-singh-psi-agent-03";
+const DRAFT_ID = "draft-singh-psi-agent-04";
 const DRAFT_PATH = `/ietf/${DRAFT_ID}.txt`;
-// The digest the IETF registry holds for the -03, posted 15 November 2026.
+// The digest of the -04 as filed, posted 10 December 2026.
 // The page recomputes the served file's digest in the visitor's browser and
 // shows that, not this constant.
-const PUBLISHED_HASH = "ce14437dd82a91deb7921287d9b862caf6c1fa5b9dd5f6a55b033ab93bc753fd";
+const PUBLISHED_HASH = "fd5db7373bac3a401a7512008a57efe904f43eeb95335c14e77df18191d1a56c";
 /** The registry's own copy of the filed bytes. */
-const REGISTRY_COPY = "https://www.ietf.org/archive/id/draft-singh-psi-agent-03.txt";
+const REGISTRY_COPY = "https://www.ietf.org/archive/id/draft-singh-psi-agent-04.txt";
 /** The datatracker record for the series. */
 const DATATRACKER_RECORD = "https://datatracker.ietf.org/doc/draft-singh-psi-agent/";
 
@@ -44,9 +44,9 @@ async function computeFingerprint(): Promise<Fingerprint> {
 }
 
 /**
- * PRIORITY ANCHOR — the public timestamp record for draft-singh-psi-agent-03.
- * The date of record is the IETF registry: the -03 was submitted on
- * 15 November 2026 and posted the same day. Rendered only from the live
+ * PRIORITY ANCHOR — the public timestamp record for draft-singh-psi-agent-04.
+ * The date of record is the IETF registry: the -04 was submitted on
+ * 10 December 2026 and posted the same day. Rendered only from the live
  * ots_proofs row. If the Bitcoin block has not confirmed yet, the plaque
  * says so. Absence and pending states are stated, never hidden.
  */
@@ -103,11 +103,11 @@ const AgentSpecAnchor = () => {
           </span>
         </h2>
         <p className="mx-auto mt-5 max-w-3xl text-center text-sm leading-relaxed text-muted-foreground md:text-base">
-          <span className="text-foreground">draft-singh-psi-agent-03</span> seals a mandate, a
+          <span className="text-foreground">draft-singh-psi-agent-04</span> seals a mandate, a
           proposal, a policy decision and a settlement under one run identifier, then tests the
           settled amount against the limit the mandate declared and the acting key against the
-          deciding key. The IETF datatracker received these bytes on 15 November 2026 as submission
-          172443 and posted them the same day, so the registry holds the file and the fingerprint
+          deciding key. The IETF datatracker received these bytes on 10 December 2026
+          and posted them the same day, so the registry holds the file and the fingerprint
           below is recomputed in your browser from the file this page serves — the date does not
           rest on our say-so.
         </p>
@@ -115,7 +115,7 @@ const AgentSpecAnchor = () => {
           An independent open specification, filed with the IETF and posted for technical review. Not yet on the RFC standards track.
         </p>
         <p className="mx-auto mt-4 max-w-3xl text-center text-xs leading-relaxed text-muted-foreground/80">
-          First, and dated. As at 15 November 2026 we know of no other published specification —
+          First, and dated. As at 10 December 2026 we know of no other published specification —
           among Google AP2 signed mandates (donated to the FIDO Alliance, April 2026), Mastercard
           Verifiable Intent (March 2026), Visa Trusted Agent Protocol (October 2025), C2PA 2.5,
           RFC 6962 certificate transparency, Sigsum and draft-ietf-wimse-aims — that tests a
@@ -139,7 +139,7 @@ const AgentSpecAnchor = () => {
                 <>
                   <span className="text-gold">{fingerprint.digest}</span>
                   <span className="mt-1 block text-xs text-gold/90">
-                    This does not match the digest the IETF registry holds for the -03. Treat the
+                    This does not match the digest the IETF registry holds for the -04. Treat the
                     served file as drifted.
                   </span>
                 </>
@@ -148,7 +148,7 @@ const AgentSpecAnchor = () => {
                 <>
                   <span className="text-muted-foreground">
                     Not recomputable in this browser ({fingerprint.reason}). The digest the
-                    registry holds for the -03 is {PUBLISHED_HASH}.
+                    registry holds for the -04 is {PUBLISHED_HASH}.
                   </span>
                 </>
               )}
@@ -158,7 +158,7 @@ const AgentSpecAnchor = () => {
             <dt className="text-muted-foreground">Bitcoin anchor</dt>
             <dd className="text-foreground">
               {loading && "Reading the ledger…"}
-              {!loading && !anchor && "No anchor recorded. Absence is also a record. The date of record for this revision is the IETF registry, which posted it on 15 November 2026."}
+              {!loading && !anchor && "No anchor recorded. Absence is also a record. The date of record for this revision is the IETF registry, which posted it on 10 December 2026."}
               {!loading && anchor && confirmed && (
                 <>
                   Confirmed in block #{anchor.bitcoin_block_height!.toLocaleString("en-US")}
@@ -230,7 +230,7 @@ const AgentSpecAnchor = () => {
           Verify without trusting this website: fetch the registry&apos;s copy and compare it with the
           digest above —{" "}
           <span className="text-foreground">curl -s {REGISTRY_COPY} | sha256sum</span> — and open the
-          datatracker record to see the submission the registry logged on 15 November 2026. The
+          datatracker record to see the submission the registry logged on 10 December 2026. The
           fingerprint above is recomputed in your browser from the served file and compared with the
           digest the registry holds.
         </p>

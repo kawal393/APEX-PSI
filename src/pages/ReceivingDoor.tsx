@@ -131,7 +131,7 @@ export default function ReceivingDoor() {
       <nav className="mt-6 flex flex-wrap gap-2" aria-label={t("expectations")}>
         <Button asChild variant="link"><Link to="/mandate">{t("mandate")}</Link></Button>
         <Button asChild variant="link"><Link to="/recipe/agent-payment">{t("recipe")}</Link></Button>
-        <Button asChild variant="link"><a href="/ietf/draft-singh-psi-agent-03.txt">{t("draft")}</a></Button>
+        <Button asChild variant="link"><a href="/ietf/draft-singh-psi-agent-04.txt">{t("draft")}</a></Button>
       </nav>
       <p className="mt-6 max-w-3xl text-xs text-muted-foreground">{t("disclaimer")}</p>
     </main>

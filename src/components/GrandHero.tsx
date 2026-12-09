@@ -166,12 +166,12 @@ const GrandHero = () => {
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             <a
-              href="/ietf/draft-singh-psi-agent-03.txt"
+              href="/ietf/draft-singh-psi-agent-04.txt"
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-[10px] uppercase tracking-[0.25em] text-gold underline underline-offset-4 transition-colors hover:text-foreground"
             >
-              draft-singh-psi-agent-03
+              draft-singh-psi-agent-04
             </a>
             <button
               type="button"
