@@ -30,6 +30,7 @@ import MelbourneTestPlaque from "@/components/MelbourneTestPlaque";
 import PlainLanguageIntro from "@/components/PlainLanguageIntro";
 import VerticalsMatrix from "@/components/VerticalsMatrix";
 import GrandHero from "@/components/GrandHero";
+import FreeForeverBand from "@/components/FreeForeverBand";
 import AgentSpecAnchor from "@/components/AgentSpecAnchor";
 import ConstitutionLaws from "@/components/ConstitutionLaws";
 import GenesisAnchor from "@/components/GenesisAnchor";
@@ -122,6 +123,7 @@ const Index = () => {
         <main id={`home-view-${activeView}`} role="tabpanel">
           {activeView === "what" && (
             <>
+              <FreeForeverBand />
               <section className="container mx-auto max-w-7xl px-4 pt-12">
                 <CommencementDoor
                   country={door.country}
