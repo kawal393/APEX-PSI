@@ -9,6 +9,9 @@
 // Grover only halves the preimage security of SHA-256 (128-bit post-quantum).
 // ═══════════════════════════════════════════════════════════════════════
 
+import { sha256 as nobleSha256 } from "npm:@noble/hashes@2.2.0/sha2.js";
+import { SigningCache } from "./signing-cache.ts";
+
 export const LMS_ALGORITHM = "LMS-W4-SHA256" as const;
 export const LMS_STANDARD = "NIST SP 800-208 (LMS / HSS, Oct 2020)";
 
@@ -57,9 +60,8 @@ function concat(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-async function sha256(data: Uint8Array): Promise<Uint8Array> {
-  const d = await crypto.subtle.digest("SHA-256", data as unknown as ArrayBuffer);
-  return new Uint8Array(d);
+function sha256(data: Uint8Array): Uint8Array {
+  return nobleSha256(data);
 }
 
 const enc = new TextEncoder();
@@ -71,14 +73,14 @@ const DOMAIN_NODE = enc.encode("APEX-LMS-NODE");
 
 // ── W-OTS ──────────────────────────────────────────────────────────────
 /** Deterministic secret for chain `idx` of the one-time key at `leaf`. */
-async function chainSecret(seed: Uint8Array, leaf: number, idx: number): Promise<Uint8Array> {
-  return await sha256(concat(seed, u32(leaf), u16(idx), DOMAIN_OTS));
+function chainSecret(seed: Uint8Array, leaf: number, idx: number): Uint8Array {
+  return sha256(concat(seed, u32(leaf), u16(idx), DOMAIN_OTS));
 }
 
 /** Iterate SHA-256 `times` steps forward along a Winternitz chain. */
-async function walk(value: Uint8Array, times: number): Promise<Uint8Array> {
+function walk(value: Uint8Array, times: number): Uint8Array {
   let v = value;
-  for (let i = 0; i < times; i++) v = await sha256(v);
+  for (let i = 0; i < times; i++) v = sha256(v);
   return v;
 }
 
@@ -97,43 +99,41 @@ function coefficients(msgHash: Uint8Array): number[] {
 }
 
 /** Compress the 68 chain tops into the one-time public key (a Merkle leaf). */
-async function wotsPublicKey(seed: Uint8Array, leaf: number): Promise<Uint8Array> {
+function wotsPublicKey(seed: Uint8Array, leaf: number): Uint8Array {
   const tops: Uint8Array[] = [];
   for (let i = 0; i < TOTAL_CHAINS; i++) {
-    tops.push(await walk(await chainSecret(seed, leaf, i), CHAIN_LEN - 1));
+    tops.push(walk(chainSecret(seed, leaf, i), CHAIN_LEN - 1));
   }
-  return await sha256(concat(...tops));
+  return sha256(concat(...tops));
 }
 
-async function nodeHash(left: Uint8Array, right: Uint8Array): Promise<Uint8Array> {
-  return await sha256(concat(DOMAIN_NODE, left, right));
+function nodeHash(left: Uint8Array, right: Uint8Array): Uint8Array {
+  return sha256(concat(DOMAIN_NODE, left, right));
 }
 
 // ── LMS key (depth-5 Merkle tree over 32 one-time keys) ────────────────
 interface ExpandedKey { leaves: Uint8Array[]; levels: Uint8Array[][]; root: Uint8Array }
 
-const keyCache = new Map<string, ExpandedKey>();
+const keyCache = new SigningCache<ExpandedKey>(4);
 
 async function expandKey(priv: LMSPrivateKey): Promise<ExpandedKey> {
   const cacheKey = `${priv.seed}:${priv.epoch}`;
-  const hit = keyCache.get(cacheKey);
-  if (hit) return hit;
-
-  const seed = await sha256(concat(fromHex(priv.seed), u32(priv.epoch), enc.encode("APEX-LMS-EPOCH")));
+  return keyCache.get(cacheKey, async () => {
+  const seed = sha256(concat(fromHex(priv.seed), u32(priv.epoch), enc.encode("APEX-LMS-EPOCH")));
   const leaves: Uint8Array[] = [];
-  for (let i = 0; i < LMS_LEAVES; i++) leaves.push(await wotsPublicKey(seed, i));
+  for (let i = 0; i < LMS_LEAVES; i++) leaves.push(wotsPublicKey(seed, i));
 
   const levels: Uint8Array[][] = [leaves];
   let level = leaves;
   while (level.length > 1) {
     const next: Uint8Array[] = [];
-    for (let i = 0; i < level.length; i += 2) next.push(await nodeHash(level[i], level[i + 1]));
+    for (let i = 0; i < level.length; i += 2) next.push(nodeHash(level[i], level[i + 1]));
     levels.push(next);
     level = next;
   }
   const expanded: ExpandedKey = { leaves, levels, root: level[0] };
-  keyCache.set(cacheKey, expanded);
   return expanded;
+  });
 }
 
 /** Generate a fresh LMS key pair (random master seed, epoch 0). */
@@ -169,14 +169,14 @@ export async function lmsSign(
     throw new Error(`leafIndex out of range (0..${LMS_LEAVES - 1})`);
   }
   const expanded = await expandKey(privateKey);
-  const seed = await sha256(concat(fromHex(privateKey.seed), u32(privateKey.epoch), enc.encode("APEX-LMS-EPOCH")));
+  const seed = sha256(concat(fromHex(privateKey.seed), u32(privateKey.epoch), enc.encode("APEX-LMS-EPOCH")));
 
-  const msgHash = await sha256(message);
+  const msgHash = sha256(message);
   const coeffs = coefficients(msgHash);
 
   const parts: Uint8Array[] = [];
   for (let i = 0; i < TOTAL_CHAINS; i++) {
-    parts.push(await walk(await chainSecret(seed, leafIndex, i), coeffs[i]));
+    parts.push(walk(chainSecret(seed, leafIndex, i), coeffs[i]));
   }
 
   const auth_path: string[] = [];
@@ -213,20 +213,20 @@ export async function lmsVerify(
     const leafIndex = signature.leaf_index;
     if (!Number.isInteger(leafIndex) || leafIndex < 0 || leafIndex >= LMS_LEAVES) return false;
 
-    const msgHash = await sha256(message);
+    const msgHash = sha256(message);
     const coeffs = coefficients(msgHash);
 
     const tops: Uint8Array[] = [];
     for (let i = 0; i < TOTAL_CHAINS; i++) {
       const part = sigBytes.slice(i * 32, i * 32 + 32);
-      tops.push(await walk(part, CHAIN_LEN - 1 - coeffs[i]));
+      tops.push(walk(part, CHAIN_LEN - 1 - coeffs[i]));
     }
-    let node = await sha256(concat(...tops)); // reconstructed Merkle leaf
+    let node = sha256(concat(...tops)); // reconstructed Merkle leaf
 
     let idx = leafIndex;
     for (let h = 0; h < TREE_HEIGHT; h++) {
       const sibling = fromHex(signature.auth_path[h]);
-      node = idx % 2 === 0 ? await nodeHash(node, sibling) : await nodeHash(sibling, node);
+      node = idx % 2 === 0 ? nodeHash(node, sibling) : nodeHash(sibling, node);
       idx >>= 1;
     }
 

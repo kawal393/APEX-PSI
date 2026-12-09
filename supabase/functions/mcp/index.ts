@@ -258,7 +258,7 @@ var SPEC = {
   drafts: [
     "draft-singh-psi-02 (individual Internet-Draft, filed 2026-10-13, expires 2027-04-16)",
     "draft-singh-psi-http-00 (individual Internet-Draft, filed 2026-10-13, expires 2027-04-16)",
-    "draft-singh-psi-agent-01 (individual Internet-Draft, filed 2026-10-13, expires 2027-04-16)",
+    "draft-singh-psi-agent-04 (individual Internet-Draft, filed 2026-12-10, expires 2027-06-13)",
     "draft-singh-psi-merkle-01 (individual Internet-Draft, filed 2026-10-13, expires 2027-04-16)",
     "draft-singh-psi-post-quantum-00 (individual Internet-Draft, filed 2026-07-19, expires 2027-01-19)"
   ],

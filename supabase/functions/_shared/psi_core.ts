@@ -6,6 +6,8 @@
 // domain separation: leaf = H(0x00 || leaf_bytes), node = H(0x01 || L || R).
 // An odd node is promoted unchanged (RFC 6962 MTH split, no duplication).
 
+import { SigningCache } from "./signing-cache.ts";
+
 export const MERKLE_PROFILE = "RFC6962-SHA256";
 
 const hexToBytes = (h: string): Uint8Array => {
@@ -143,12 +145,21 @@ export async function rfc6962AuditPath(leavesHex: string[], index: number): Prom
  * ML-DSA-65 (NIST FIPS 204) signing under the published institutional
  * trust-anchor key (same seed derivation as pqc-sign). Throws on failure.
  */
+const mlDsaSigningCache = new SigningCache<{
+  sign: (message: Uint8Array, secretKey: Uint8Array) => Uint8Array;
+  secretKey: Uint8Array;
+  publicKey: string;
+}>(1);
+
 export async function signMlDsa65Strict(message: string): Promise<{ sig: string; pk: string }> {
-  const { ml_dsa65 } = await import("https://esm.sh/@noble/post-quantum@0.6.1/ml-dsa");
   const src = Deno.env.get("APEX_PSI_SIGNING_SEED") || Deno.env.get("APEX_LATTICE_KEY");
   if (!src) throw new Error("ML-DSA seed unavailable");
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`APEX-PSI-PQC|mldsa|${src}`)));
-  const keys = ml_dsa65.keygen(d);
-  const sig = ml_dsa65.sign(new TextEncoder().encode(message), keys.secretKey);
-  return { sig: toHex(sig), pk: toHex(keys.publicKey) };
+  const keys = await mlDsaSigningCache.get(src, async () => {
+    const { ml_dsa65 } = await import("npm:@noble/post-quantum@0.6.1/ml-dsa.js");
+    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`APEX-PSI-PQC|mldsa|${src}`)));
+    const pair = ml_dsa65.keygen(d);
+    return { sign: ml_dsa65.sign, secretKey: pair.secretKey, publicKey: toHex(pair.publicKey) };
+  });
+  const sig = keys.sign(new TextEncoder().encode(message), keys.secretKey);
+  return { sig: toHex(sig), pk: keys.publicKey };
 }

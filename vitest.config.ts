@@ -14,6 +14,10 @@ export default defineConfig({
     include: ["src/**/*.{test,spec}.{ts,tsx}", "supabase/functions/_shared/**/*.test.ts"],
   },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+      "npm:@noble/hashes@2.2.0/sha2.js": path.resolve(__dirname, "node_modules/@noble/hashes/sha2.js"),
+      "npm:@noble/post-quantum@0.6.1/ml-dsa.js": path.resolve(__dirname, "node_modules/@noble/post-quantum/ml-dsa.js"),
+    },
   },
 });

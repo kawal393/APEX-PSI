@@ -1,3 +1,9 @@
+# Notary resource-limit repair (9 Dec 2026)
+- [ ] Preserve signature bytes while removing per-hash asynchronous overhead and repeated ML-DSA key generation.
+- [ ] Run parity, concurrent initialization, cache bounds and epoch-rotation tests.
+- [ ] Deploy affected signers and verify real seal/lookup flows and fresh resource logs.
+- [ ] Resolve only the requested monitoring finding after deployed verification.
+
 # Live truth closure (6 Dec 2026)
 - [x] Prove the public receipt lookup checks ML-DSA-65 on APEX-NTR-7A5ABD07E378B50A.
 - [x] Deploy the current verify-hash and apex-psi-mcp functions.
