@@ -1,0 +1,491 @@
+{
+  "generatedAt": "2026-12-09T07:30:01.454Z",
+  "finishedAt": "2026-12-09T07:34:33.628Z",
+  "producedBy": {
+    "harness": "Node script executing the repository's unmodified library code (src/lib/psi-watermark-dct.ts, src/lib/c2pa-inband.ts) on a canvas shim",
+    "libraryGitHead": "d48b4610d029e40be9143ecbb8a7e303ac7c9e15",
+    "node": "v24.22.1",
+    "canvasImpl": "@napi-rs/canvas (Skia)",
+    "canvasVersion": "1.2.1",
+    "jpegEncoder": "Skia (via @napi-rs/canvas) — not a browser encoder; quality levels map HTML 0..1 to 0..100"
+  },
+  "method": "psi.dct-qim-v2",
+  "bench": {
+    "digest": "9f2c41ab7d6e35108c4b0fa27e5d93b6114af8027cd35e69a0b7f4c218d3e5aa",
+    "delta": 30,
+    "recoveryMetric": "exact 128-bit payload match after blind detection",
+    "runs": [
+      {
+        "corpus": "synthetic-raster",
+        "label": "Synthetic test raster (768×512) — the /robustness bench's own image",
+        "note": "Drawing program identical to RobustnessBench.syntheticImage(); rasterised by the harness canvas (Skia), not a browser, so pixel values differ from a browser run of the same program.",
+        "sourceSha256": "82fe0edffe9c60b3874dee9d4dc959c143c2839dac86998675dfe2ac797e2f7f",
+        "digest": "9f2c41ab7d6e35108c4b0fa27e5d93b6114af8027cd35e69a0b7f4c218d3e5aa",
+        "delta": 30,
+        "runMs": 3841,
+        "rows": [
+          {
+            "channel": "none",
+            "label": "No distortion",
+            "detail": "Lossless PNG round-trip",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "jpeg75",
+            "label": "JPEG q75",
+            "detail": "Single JPEG re-encode at quality 0.75",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "jpeg50",
+            "label": "JPEG q50",
+            "detail": "Single JPEG re-encode at quality 0.50",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "resize50",
+            "label": "Resize 0.5x",
+            "detail": "Bilinear downscale to half width/height",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 2
+          },
+          {
+            "channel": "resize200",
+            "label": "Resize 2x",
+            "detail": "Bilinear upscale to double width/height",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 0.5
+          },
+          {
+            "channel": "crop25",
+            "label": "Crop 25%",
+            "detail": "Centre crop removing 25% of the area",
+            "recoveredExact128": false,
+            "bitAccuracy": 0.890625,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "screenshot",
+            "label": "Screenshot",
+            "detail": "Resample at 1.25x device ratio then JPEG q80",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 0.8
+          },
+          {
+            "channel": "social",
+            "label": "Social repost",
+            "detail": "Downscale to 1080px wide then JPEG q65 twice",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "chain",
+            "label": "Chained attack",
+            "detail": "JPEG q50, then 0.5x downscale, then 25% centre crop",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 2
+          }
+        ]
+      },
+      {
+        "corpus": "og-image",
+        "label": "public/og-image.png (1200×630) — the site's published social-card image",
+        "note": "Real published raster asset from this repository.",
+        "sourceSha256": "c6bb6e65870bf1fa364630a9a046996171f60288f26ba53229add7c6ae04ebc8",
+        "digest": "9f2c41ab7d6e35108c4b0fa27e5d93b6114af8027cd35e69a0b7f4c218d3e5aa",
+        "delta": 30,
+        "runMs": 85480,
+        "rows": [
+          {
+            "channel": "none",
+            "label": "No distortion",
+            "detail": "Lossless PNG round-trip",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "jpeg75",
+            "label": "JPEG q75",
+            "detail": "Single JPEG re-encode at quality 0.75",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "jpeg50",
+            "label": "JPEG q50",
+            "detail": "Single JPEG re-encode at quality 0.50",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "resize50",
+            "label": "Resize 0.5x",
+            "detail": "Bilinear downscale to half width/height",
+            "recoveredExact128": false,
+            "bitAccuracy": 0.515625,
+            "syncScore": 0.84375,
+            "detectorScale": 0.25
+          },
+          {
+            "channel": "resize200",
+            "label": "Resize 2x",
+            "detail": "Bilinear upscale to double width/height",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 0.5
+          },
+          {
+            "channel": "crop25",
+            "label": "Crop 25%",
+            "detail": "Centre crop removing 25% of the area",
+            "recoveredExact128": false,
+            "bitAccuracy": 0.9921875,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "screenshot",
+            "label": "Screenshot",
+            "detail": "Resample at 1.25x device ratio then JPEG q80",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 0.8
+          },
+          {
+            "channel": "social",
+            "label": "Social repost",
+            "detail": "Downscale to 1080px wide then JPEG q65 twice",
+            "recoveredExact128": false,
+            "bitAccuracy": 0.484375,
+            "syncScore": 0.71875,
+            "detectorScale": 0.25
+          },
+          {
+            "channel": "chain",
+            "label": "Chained attack",
+            "detail": "JPEG q50, then 0.5x downscale, then 25% centre crop",
+            "recoveredExact128": false,
+            "bitAccuracy": 0.5,
+            "syncScore": 0.8125,
+            "detectorScale": 0.25
+          }
+        ]
+      },
+      {
+        "corpus": "apex-logo-512",
+        "label": "public/apex-logo-512.png (512×512) — flat-colour logo with transparency",
+        "note": "Real published raster asset from this repository. Flat colour and large uniform areas are a hard case for a DCT watermark; included deliberately.",
+        "sourceSha256": "aeb0c5a36dcd7059c352340eaadc72cb03653d809cc2d46b339f3390bea7ff93",
+        "digest": "9f2c41ab7d6e35108c4b0fa27e5d93b6114af8027cd35e69a0b7f4c218d3e5aa",
+        "delta": 30,
+        "runMs": 2382,
+        "rows": [
+          {
+            "channel": "none",
+            "label": "No distortion",
+            "detail": "Lossless PNG round-trip",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "jpeg75",
+            "label": "JPEG q75",
+            "detail": "Single JPEG re-encode at quality 0.75",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "jpeg50",
+            "label": "JPEG q50",
+            "detail": "Single JPEG re-encode at quality 0.50",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "resize50",
+            "label": "Resize 0.5x",
+            "detail": "Bilinear downscale to half width/height",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 2
+          },
+          {
+            "channel": "resize200",
+            "label": "Resize 2x",
+            "detail": "Bilinear upscale to double width/height",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 0.5
+          },
+          {
+            "channel": "crop25",
+            "label": "Crop 25%",
+            "detail": "Centre crop removing 25% of the area",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "screenshot",
+            "label": "Screenshot",
+            "detail": "Resample at 1.25x device ratio then JPEG q80",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 0.8
+          },
+          {
+            "channel": "social",
+            "label": "Social repost",
+            "detail": "Downscale to 1080px wide then JPEG q65 twice",
+            "recoveredExact128": true,
+            "bitAccuracy": 1,
+            "syncScore": 1,
+            "detectorScale": 1
+          },
+          {
+            "channel": "chain",
+            "label": "Chained attack",
+            "detail": "JPEG q50, then 0.5x downscale, then 25% centre crop",
+            "recoveredExact128": false,
+            "bitAccuracy": 0.9765625,
+            "syncScore": 1,
+            "detectorScale": 2
+          }
+        ]
+      }
+    ]
+  },
+  "samples": {
+    "png": {
+      "requestedMode": "institutional",
+      "actualMode": "institutional",
+      "issuer": "urn:apex-psi:issuer:root-1",
+      "container": "png",
+      "mechanism": "caBX ancillary chunk (CRC32)",
+      "watermarked": true,
+      "preEmbedSha256": "4844b754f04a52536b927069c879d059094ea8426c6fb53a37dc8422b90ccfc6",
+      "finalSha256": "e9c6913b0badaa10cfcf94cff6ce2208fbe4b35c0b231333c617555b45aca096",
+      "claimDigest": "6fd11192a80e90c88bfadb7ab1844aaa762e6a3af68b9967feb4702f1b1edb82",
+      "sealedBytes": 211218
+    },
+    "jpeg": {
+      "requestedMode": "institutional",
+      "actualMode": "institutional",
+      "issuer": "urn:apex-psi:issuer:root-1",
+      "container": "jpeg",
+      "mechanism": "APP11 marker segment · JUMBF superbox",
+      "watermarked": false,
+      "preEmbedSha256": "19bf0c7c58f5de7f1059156f96cd25e5738c1d40231668f9001af19ef22a3e90",
+      "finalSha256": "9a18abe2462cf2d3990fa5ef70d0b7bdd9cf03e538fe1cd3cb7ef2ee2f1e6b1a",
+      "claimDigest": "9e1a50f40ca67cc3427626f0fde0a6e6c4ffbfc25b83f1ee63a8fb58af69a326",
+      "sealedBytes": 81457
+    }
+  },
+  "manifestSurvival": [
+    {
+      "channel": "control",
+      "label": "Control — sealed file untouched",
+      "detail": "The pre-sealed sample exactly as produced.",
+      "sample": "png",
+      "outputBytes": 211218,
+      "outputSha256": "e9c6913b0badaa10cfcf94cff6ce2208fbe4b35c0b231333c617555b45aca096",
+      "manifest": {
+        "found": true,
+        "verdict": "VALID",
+        "signatureValid": true,
+        "ed25519Valid": true,
+        "mldsaValid": true,
+        "bindingValid": true,
+        "issuer": "urn:apex-psi:issuer:root-1",
+        "issuerVerified": true,
+        "attribution": "APEX PSI institutional seal",
+        "watermarkPresent": true,
+        "watermarkSyncScore": 1,
+        "notes": [
+          "Signing keys match the published trust anchor (urn:apex-psi:issuer:root-1). This seal is attributable.",
+          "Hybrid signature and hard binding both verify. Asset is unmodified since sealing."
+        ]
+      },
+      "watermark": {
+        "present": true,
+        "syncScore": 1,
+        "digestRecovered": "c6bb6e65870bf1fa364630a9a0469961"
+      }
+    },
+    {
+      "channel": "png-roundtrip",
+      "label": "PNG pixel round-trip",
+      "detail": "Decoded to pixels and re-encoded as PNG by the harness canvas (Skia). Pixel-preserving; container chunks are not carried over.",
+      "sample": "png",
+      "outputBytes": 198971,
+      "outputSha256": "4844b754f04a52536b927069c879d059094ea8426c6fb53a37dc8422b90ccfc6",
+      "manifest": {
+        "found": false,
+        "verdict": "UNSIGNED",
+        "signatureValid": false,
+        "ed25519Valid": false,
+        "mldsaValid": false,
+        "bindingValid": false,
+        "issuer": null,
+        "issuerVerified": false,
+        "attribution": "None",
+        "watermarkPresent": true,
+        "watermarkSyncScore": 1,
+        "notes": [
+          "No APEX PSI in-band manifest present in this asset."
+        ]
+      },
+      "watermark": {
+        "present": true,
+        "syncScore": 1,
+        "digestRecovered": "c6bb6e65870bf1fa364630a9a0469961"
+      }
+    },
+    {
+      "channel": "png-to-jpeg",
+      "label": "PNG → JPEG conversion (q85)",
+      "detail": "Decoded to pixels and re-encoded as JPEG at quality 0.85 by the harness canvas.",
+      "sample": "png",
+      "outputBytes": 93535,
+      "outputSha256": "04f39051fe90759af9a02af3d2eea6e69155bdf4350e13264dd08e4ca2ee68c5",
+      "manifest": {
+        "found": false,
+        "verdict": "UNSIGNED",
+        "signatureValid": false,
+        "ed25519Valid": false,
+        "mldsaValid": false,
+        "bindingValid": false,
+        "issuer": null,
+        "issuerVerified": false,
+        "attribution": "None",
+        "watermarkPresent": true,
+        "watermarkSyncScore": 1,
+        "notes": [
+          "No APEX PSI in-band manifest present in this asset."
+        ]
+      },
+      "watermark": {
+        "present": true,
+        "syncScore": 1,
+        "digestRecovered": "c6bb6e65870bf1fa364630a9a0469961"
+      }
+    },
+    {
+      "channel": "png-strip-ancillary",
+      "label": "PNG metadata strip (byte-level)",
+      "detail": "All ancillary chunks removed at the byte level; only IHDR/PLTE/IDAT/IEND kept. Pixels untouched. This is what metadata-stripping tools do.",
+      "sample": "png",
+      "outputBytes": 198942,
+      "outputSha256": "a71a4ef736c7ca00e2c45b7b0f1d63af290472db86917de695dfff3cd561eb7b",
+      "manifest": {
+        "found": false,
+        "verdict": "UNSIGNED",
+        "signatureValid": false,
+        "ed25519Valid": false,
+        "mldsaValid": false,
+        "bindingValid": false,
+        "issuer": null,
+        "issuerVerified": false,
+        "attribution": "None",
+        "watermarkPresent": true,
+        "watermarkSyncScore": 1,
+        "notes": [
+          "No APEX PSI in-band manifest present in this asset."
+        ]
+      },
+      "watermark": {
+        "present": true,
+        "syncScore": 1,
+        "digestRecovered": "c6bb6e65870bf1fa364630a9a0469961"
+      }
+    },
+    {
+      "channel": "jpeg-reencode",
+      "label": "JPEG re-encode (q85)",
+      "detail": "Sealed JPEG decoded to pixels and re-encoded as JPEG at quality 0.85 by the harness canvas.",
+      "sample": "jpeg",
+      "outputBytes": 58062,
+      "outputSha256": "eb518e860952609a4fed0d94ff7f6be42e56ffddb07ba6d950aa70cf235ccad1",
+      "manifest": {
+        "found": false,
+        "verdict": "UNSIGNED",
+        "signatureValid": false,
+        "ed25519Valid": false,
+        "mldsaValid": false,
+        "bindingValid": false,
+        "issuer": null,
+        "issuerVerified": false,
+        "attribution": "None",
+        "watermarkPresent": false,
+        "watermarkSyncScore": 0.71875,
+        "notes": [
+          "No APEX PSI in-band manifest present in this asset."
+        ]
+      },
+      "watermark": null
+    },
+    {
+      "channel": "jpeg-strip-app",
+      "label": "JPEG metadata strip (byte-level)",
+      "detail": "All APP0–APP15 and COM segments removed at the byte level; compressed image data untouched. This is what metadata-stripping tools do.",
+      "sample": "jpeg",
+      "outputBytes": 68847,
+      "outputSha256": "8127e090f30750d3b1212d9cef1ab547f84b55e71e641bdb8a0767988ddc9a6e",
+      "manifest": {
+        "found": false,
+        "verdict": "UNSIGNED",
+        "signatureValid": false,
+        "ed25519Valid": false,
+        "mldsaValid": false,
+        "bindingValid": false,
+        "issuer": null,
+        "issuerVerified": false,
+        "attribution": "None",
+        "watermarkPresent": false,
+        "watermarkSyncScore": 0.71875,
+        "notes": [
+          "No APEX PSI in-band manifest present in this asset."
+        ]
+      },
+      "watermark": null
+    }
+  ]
+}

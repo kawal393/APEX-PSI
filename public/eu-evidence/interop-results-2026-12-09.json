@@ -1,0 +1,156 @@
+{
+ "record": "APEX PSI \u2014 third-party C2PA interoperability runs",
+ "date": "2026-12-09",
+ "reader": "Official ContentAuth reader \u2014 c2pa-python 0.39.1 (c2pa core SDK 0.92.4), the Python binding of c2pa-rs",
+ "psiReader": "Repository verification code (src/lib/c2pa-inband.ts verifyInBandCredentials incl. psi.dct-qim-v2 detection), executed unmodified in a Node harness",
+ "rows": [
+  {
+   "file": "C.jpg",
+   "sha256": "a2d14755db55de67a47c04090340d8266e892367be4104a45626d7a6fa6e9ffd",
+   "sizeBytes": 132518,
+   "source": "contentauth/c2pa-rs repository, sdk/tests/fixtures (downloaded 9 Dec 2026)",
+   "c2paReaderResult": {
+    "manifests": [
+     "contentauth:urn:uuid:b2b1f7fa-b119-4de1-9c0d-c97fbea3f2c3"
+    ],
+    "active_manifest": "contentauth:urn:uuid:b2b1f7fa-b119-4de1-9c0d-c97fbea3f2c3",
+    "validation_state": "Valid",
+    "validation_status": [
+     {
+      "code": "signingCredential.untrusted",
+      "url": "self#jumbf=/c2pa/contentauth:urn:uuid:b2b1f7fa-b119-4de1-9c0d-c97fbea3f2c3/c2pa.signature",
+      "explanation": "signing certificate untrusted"
+     }
+    ],
+    "claim_generator": "make_test_images/0.33.1 c2pa-rs/0.33.1",
+    "title": "C.jpg",
+    "format": "image/jpeg",
+    "signature_info": {
+     "alg": "Ps256",
+     "issuer": "C2PA Test Signing Cert",
+     "cert_serial_number": "720724073027128164015125666832722375746636448153",
+     "time": "2024-08-06T21:53:37+00:00"
+    }
+   },
+   "psiReaders": {
+    "found": false,
+    "verdict": "UNSIGNED",
+    "watermarkPresent": false
+   }
+  },
+  {
+   "file": "CA.jpg",
+   "sha256": "e71bff58fc57640803e6e65f7534e2fb0c2f99018c85276cc14b30f04427cc76",
+   "sizeBytes": 166864,
+   "source": "contentauth/c2pa-rs repository, sdk/tests/fixtures (downloaded 9 Dec 2026)",
+   "c2paReaderResult": {
+    "manifests": [
+     "contentauth:urn:uuid:c2677d4b-0a93-4444-876f-ed2f2d40b8cf"
+    ],
+    "active_manifest": "contentauth:urn:uuid:c2677d4b-0a93-4444-876f-ed2f2d40b8cf",
+    "validation_state": "Valid",
+    "validation_status": [
+     {
+      "code": "signingCredential.untrusted",
+      "url": "self#jumbf=/c2pa/contentauth:urn:uuid:c2677d4b-0a93-4444-876f-ed2f2d40b8cf/c2pa.signature",
+      "explanation": "signing certificate untrusted"
+     }
+    ],
+    "claim_generator": "make_test_images/0.33.1 c2pa-rs/0.33.1",
+    "title": "CA.jpg",
+    "format": "image/jpeg",
+    "signature_info": {
+     "alg": "Ps256",
+     "issuer": "C2PA Test Signing Cert",
+     "cert_serial_number": "720724073027128164015125666832722375746636448153",
+     "time": "2024-08-06T21:53:37+00:00"
+    }
+   },
+   "psiReaders": null
+  },
+  {
+   "file": "adobe-20220124-E-clm-CAICAI.jpg",
+   "sha256": "b3ff3f00c66602280977d3e4d962a836d33ab83953d0009f7c1e6490d0065feb",
+   "sizeBytes": 656258,
+   "source": "contentauth/c2pa-rs repository, sdk/tests/fixtures (downloaded 9 Dec 2026)",
+   "c2paReaderResult": {
+    "manifests": [
+     "contentauth:urn:uuid:8bb8ad50-ef2f-4f75-b709-a0e302d58019",
+     "contentauth:urn:uuid:a4ec0a2e-2a4a-4652-bede-762c0362b236"
+    ],
+    "active_manifest": "contentauth:urn:uuid:a4ec0a2e-2a4a-4652-bede-762c0362b236",
+    "validation_state": "Invalid",
+    "validation_status": [
+     {
+      "code": "ingredient.manifest.missing",
+      "url": "contentbeef:urn:uuid:8bb8ad50-ef2f-4f75-b709-a0e302d58019",
+      "explanation": "ingredient manifest missing"
+     },
+     {
+      "code": "signingCredential.untrusted",
+      "url": "self#jumbf=/c2pa/contentauth:urn:uuid:a4ec0a2e-2a4a-4652-bede-762c0362b236/c2pa.signature",
+      "explanation": "signing certificate untrusted"
+     },
+     {
+      "code": "assertion.hashedURI.mismatch",
+      "url": "self#jumbf=/c2pa/contentauth:urn:uuid:a4ec0a2e-2a4a-4652-bede-762c0362b236/c2pa.assertions/c2pa.ingredient__1",
+      "explanation": "hash does not match assertion data: self#jumbf=c2pa.assertions/c2pa.ingredient__1"
+     },
+     {
+      "code": "ingredient.manifest.missing",
+      "url": "contentbeef:urn:uuid:8bb8ad50-ef2f-4f75-b709-a0e302d58019",
+      "explanation": "ingredient not found"
+     }
+    ],
+    "claim_generator": "make_test_images/0.16.1 c2pa-rs/0.16.1",
+    "title": "CAICAI.jpg",
+    "format": "image/jpeg",
+    "signature_info": {
+     "alg": "Ps256",
+     "issuer": "C2PA Test Signing Cert",
+     "cert_serial_number": "720724073027128164015125666832722375746636448153",
+     "time": "2023-01-24T14:48:58+00:00"
+    }
+   },
+   "psiReaders": {
+    "found": false,
+    "verdict": "UNSIGNED",
+    "watermarkPresent": false
+   }
+  },
+  {
+   "file": "earth_apollo17.jpg",
+   "sha256": "b7ffd2579d0921aae0c0b2edf3cf5ef22621b07f27d7c56a856a09e5428779ad",
+   "sizeBytes": 183712,
+   "source": "contentauth/c2pa-rs repository, sdk/tests/fixtures (downloaded 9 Dec 2026)",
+   "c2paReaderResult": {
+    "error": "_C2paManifestNotFound: ManifestNotFound: no JUMBF data found"
+   },
+   "psiReaders": null
+  },
+  {
+   "file": "cloud.jpg",
+   "sha256": "e6ad9f51be5bb83f137322a3f260b5881738e3528aee208727e75b6daaba6092",
+   "sizeBytes": 183901,
+   "source": "contentauth/c2pa-rs repository, sdk/tests/fixtures (downloaded 9 Dec 2026)",
+   "c2paReaderResult": {
+    "error": "C2paError: Remote: could not fetch the remote manifest an error occurred from the underlying http resolver: error sending request for url (https://cai-manifests.adobe.com/manifests/adobe-urn-uuid-5f37e182-3687-462e-a7fb-573462780391)"
+   },
+   "psiReaders": null
+  },
+  {
+   "file": "no_manifest.jpg",
+   "sha256": "9ac395ca04fc9d348acf6f81920f5e894d336341c3f764ca86c354eec6f7c2d6",
+   "sizeBytes": 97591,
+   "source": "contentauth/c2pa-rs repository, sdk/tests/fixtures (downloaded 9 Dec 2026)",
+   "c2paReaderResult": {
+    "error": "_C2paManifestNotFound: ManifestNotFound: no JUMBF data found"
+   },
+   "psiReaders": {
+    "found": false,
+    "verdict": "UNSIGNED",
+    "watermarkPresent": false
+   }
+  }
+ ]
+}

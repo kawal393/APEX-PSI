@@ -38,7 +38,8 @@ const ROWS: Row[] = [
       `Transform-domain mark ${WM2_METHOD}: 8×8 block DCT with quantization index modulation on mid-band luminance coefficients, 160-bit tile repeated across the raster, soft-confidence majority vote with grid-offset, tile-shift and rescale search on recovery.`,
     artifacts: [
       { label: "Reproducible robustness benchmark", to: "/robustness" },
-      { label: "Method source (MIT)", href: "https://github.com/kawal393/apex-psi-mcp-server" },
+      { label: "Method source — psi-watermark-dct.ts", href: "https://github.com/kawal393/APEX-PSI/blob/main/src/lib/psi-watermark-dct.ts" },
+      { label: "Frozen robustness results (9 Dec 2026)", to: "/eu-section-1-evidence" },
     ],
   },
   {
@@ -46,7 +47,7 @@ const ROWS: Row[] = [
     status: "mandatory",
     requirement: "Means for third parties to detect and read the marking, including markings produced by other systems.",
     mechanism:
-      "The detector reads PSI in-band manifests and recovers the transform-domain watermark client-side, and exposes a keyless public verification endpoint for hash lookups. Interoperability testing against third-party C2PA validators is in progress and results will be published here verbatim, pass or fail.",
+      "The detector reads PSI in-band manifests and recovers the transform-domain watermark client-side, and exposes a keyless public verification endpoint for hash lookups. Interoperability runs against genuine third-party C2PA assets were completed on 9 December 2026 and are published verbatim in the interop log below and on the evidence page, pass or fail.",
     artifacts: [
       { label: "Detector (browser, no upload)", to: "/inband" },
       { label: "Public verification portal", to: "/verify" },
@@ -171,12 +172,12 @@ const EUCode = () => (
           <p className="text-xs text-foreground/70 leading-relaxed mb-3">
             The referee at <Link to="/verify-any" className="text-gold hover:underline">/verify-any</Link> reads every
             provenance mark it can — C2PA Content Credentials, the PSI in-band manifest, the PSI survival watermark,
-            and the public ledger — and reports each neutrally. Third-party interoperability results will be published
+            and the public ledger — and reports each neutrally. Third-party interoperability results are published
             below, verbatim. Pass or fail, it goes on the record.
           </p>
           <ul className="space-y-2 text-xs text-foreground/75">
             <li>• 2026-08-25 — Referee shipped: cross-standard reader live at /verify-any. C2PA reading uses the official Adobe toolkit (c2pa 0.30); PSI in-band verification uses the site&apos;s own verifier; watermark detection uses psi.dct-qim-v2.</li>
-            <li>• Third-party C2PA sample runs: pending — results will appear here exactly as returned, including failures.</li>
+            <li>• 2026-12-09 — Third-party C2PA sample runs completed. Reader: the official ContentAuth reader (c2pa-python 0.39.1, c2pa core SDK 0.92.4). Assets: the c2pa-rs project&apos;s published test fixtures, downloaded the same day. Results, exactly as returned: C.jpg — manifest read, validation state Valid (status: signingCredential.untrusted — a test signing certificate). CA.jpg — manifest read, validation state Valid (same status). adobe-20220124-E-clm-CAICAI.jpg — validation state Invalid (ingredient.manifest.missing; assertion.hashedURI.mismatch; signingCredential.untrusted). earth_apollo17.jpg — reader error: no JUMBF data found in the current fixture file. cloud.jpg — reader error: the remote manifest at cai-manifests.adobe.com could not be fetched in the test environment. no_manifest.jpg — no JUMBF data found, as expected for the unmarked control. The PSI readers were also run over the same files: no PSI manifest and no PSI watermark were found in any of them, which is the correct reading for third-party assets. Full record: <Link to="/eu-section-1-evidence" className="text-gold hover:underline">/eu-section-1-evidence</Link>.</li>
             <li>• Method note: the referee favours no format, including its own. A mark that fails verification is reported as failed.</li>
           </ul>
         </section>

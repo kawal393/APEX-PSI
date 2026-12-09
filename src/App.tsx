@@ -87,6 +87,7 @@ import EUAIAct from "./pages/EUAIAct";
 import InBand from "./pages/InBand";
 import Robustness from "./pages/Robustness";
 import EUCode from "./pages/EUCode";
+import EUSection1Evidence from "./pages/EUSection1Evidence";
 import Hardening from "./pages/Hardening";
 import Quantum from "./pages/Quantum";
 import Articles from "./pages/Articles";
@@ -300,6 +301,7 @@ const App = () => (
               <Route path="/inband" element={<InBand />} />
               <Route path="/robustness" element={<Robustness />} />
               <Route path="/eu-code" element={<EUCode />} />
+              <Route path="/eu-section-1-evidence" element={<EUSection1Evidence />} />
               <Route path="/hardening" element={<Hardening />} />
               <Route path="/quantum" element={<Quantum />} />
               <Route path="/articles" element={<Articles />} />

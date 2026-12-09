@@ -11,7 +11,7 @@ const IN_BAND = [
   },
   {
     format: "PNG",
-    mech: "caBX ancillary chunk inserted before IEND, CRC32 protected. Plus invisible RGB-LSB watermark. Ed25519 + ML-DSA-65 signed.",
+    mech: "caBX ancillary chunk inserted before IEND, CRC32 protected. Plus the psi.dct-qim-v2 watermark — an invisible transform-domain mark in the 8×8 block DCT of the luminance channel (quantisation index modulation), embedded before the manifest so the claim binds the marked pixels. Ed25519 + ML-DSA-65 signed.",
   },
   {
     format: "MP4 / ISO BMFF",
