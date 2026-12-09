@@ -1,49 +1,17 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { HOSTED_TIERS, RAPIDAPI_LISTING_URL, DIRECT_CHECKOUT, salesMailto } from "@/lib/commerce";
+import { ArrowRight } from "lucide-react";
+import { HOSTED_TIERS, salesMailto } from "@/lib/commerce";
 
 /**
  * The hosted product ladder.
- * Free and Institutional route to use / contact; Pro and Ultra open direct
- * card checkout. A paid tier can also be bought with no account at all,
- * straight to the Stripe-hosted page for the identical price.
+ * Every tier is free forever. Free runs on the public allowance with no key;
+ * Pro and Ultra are issued as managed API keys on /upgrade — no card, no
+ * checkout, no payment at any point.
  * The marketplace carries a listing of these plans, not a checkout we honour:
- * hosted capacity is issued here, so that address is offered as a reference.
+ * hosted capacity is issued here, so that address is never offered as a
+ * purchase.
  */
 const HostedTiers = ({ currentTier, only }: { currentTier?: string; only?: string[] }) => {
-  const { toast } = useToast();
-  const [busy, setBusy] = useState<string | null>(null);
-
-  async function startCheckout(tier: string) {
-    setBusy(tier);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        window.location.href = `/auth?next=${encodeURIComponent("/upgrade")}`;
-        return;
-      }
-      const { data, error } = await supabase.functions.invoke("create-checkout", { body: { tier, ref: (() => { try { const r = JSON.parse(localStorage.getItem("apex_ref") || "null"); return r && Date.now() - r.at < 90 * 864e5 ? r.code : undefined; } catch { return undefined; } })() } });
-      if (error) throw error;
-      if (data?.error) throw new Error(String(data.error));
-      if (data?.url) {
-        window.location.href = data.url as string;
-      } else {
-        throw new Error("Checkout could not be started.");
-      }
-    } catch (e) {
-      toast({
-        title: "Checkout unavailable",
-        description: String((e as Error)?.message || e),
-        variant: "destructive",
-      });
-    } finally {
-      setBusy(null);
-    }
-  }
-
   return (
     <div className={`grid gap-4 md:grid-cols-2 ${only && only.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
       {HOSTED_TIERS.filter((tier) => !only || only.includes(tier.id)).map((tier) => {
@@ -77,38 +45,18 @@ const HostedTiers = ({ currentTier, only }: { currentTier?: string; only?: strin
                 </Link>
               )}
 
-              {tier.selfServe && (
+              {(tier.id === "pro" || tier.id === "ultra") && (
                 <>
-                  <a
-                    href={(DIRECT_CHECKOUT.find((d) => d.tier === tier.id) ?? {}).url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to="/upgrade"
                     className="inline-flex items-center justify-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-bold text-background transition-opacity hover:opacity-90"
                   >
-                    Pay by card — no account
-                    <ArrowRight className="h-4 w-4" />
-                  </a>
+                    Get your free key <ArrowRight className="h-4 w-4" />
+                  </Link>
                   <p className="text-[11px] leading-snug text-muted-foreground">
-                    {tier.price} {tier.cadence}, the same price as subscribing here. Pay on Stripe's page, then sign in
-                    with that card's email to get your API key — no one is contacted and nothing is negotiated.
+                    Free forever — no card, no payment. Sign in on the upgrade page and your
+                    managed key is issued there.
                   </p>
-                  <button
-                    type="button"
-                    disabled={busy === tier.id}
-                    onClick={() => startCheckout(tier.id)}
-                    className="inline-flex items-center justify-center gap-2 rounded-md border border-gold/30 px-4 py-2 text-sm font-bold text-gold transition-colors hover:bg-gold/10 disabled:opacity-60"
-                  >
-                    {busy === tier.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                    {busy === tier.id ? "Opening…" : `Or subscribe signed-in — ${tier.price}/mo`}
-                  </button>
-                  <a
-                    href={RAPIDAPI_LISTING_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                  >
-                    The {tier.name} plan is also listed on RapidAPI — capacity is issued here
-                  </a>
                 </>
               )}
 

@@ -3,24 +3,24 @@
 // The commons are free forever: the specification, independent verification,
 // local proof creation and self-hosting are never metered.
 // The APEX-hosted service has a free public allowance (20 receipts per minute,
-// 100 per day) and two self-serve paid tiers, plus Institutional by agreement.
+// 100 per day) and two higher-capacity tiers, Pro and Ultra — also free
+// forever. No hosted tier is sold. Institutional is by agreement.
 //
-// The identical ladder is offered on every channel — direct card checkout on
-// this site and the same products on external marketplaces — so a buyer can
-// purchase wherever they already have billing.
-//
-// Doctrine: money buys process, never outcome. A higher tier changes no finding.
+// Doctrine: a higher tier changes capacity only. Nothing that changes a
+// finding is offered at any tier, at any price.
 
 /** Plain statement rendered wherever a price or plan appears. */
 export const FREE_ACCESS_STATEMENT =
-  "Independent verification is free forever. The public hosted service includes up to 20 receipts per minute and 100 per day without an account; Pro and Ultra raise hosted capacity. A higher tier buys capacity, never a finding.";
+  "Independent verification is free forever. The public hosted service includes up to 20 receipts per minute and 100 per day without an account; Pro and Ultra raise hosted capacity, and every hosted tier is free forever. A higher tier adds capacity, never a finding.";
 
 export const HOSTED_FREE_LIMIT = 100;
 export const HOSTED_RATE_LIMIT = 20;
 
 /**
- * The APEX PSI listing on the RapidAPI marketplace, where the plan names and
- * prices are published.
+ * The APEX PSI listing on the RapidAPI marketplace, where the plan names are
+ * published. The prices shown there predate the free-forever position and are
+ * the operator's to correct on the marketplace itself; nothing on this site
+ * offers that address as a purchase.
  *
  * A listing, not a till we control. No function under supabase/functions
  * recognises a marketplace key, so a subscription bought there cannot raise the
@@ -45,7 +45,8 @@ export type HostedTier = {
   audience: string;
   capacity: string;
   access: string;
-  /** True when the user can buy it themselves by card. */
+  /** True when the tier is issued through a card checkout. No hosted tier is
+   * sold, so this is false for every tier; keys are issued on /upgrade. */
   selfServe: boolean;
 };
 
@@ -63,22 +64,22 @@ export const HOSTED_TIERS: HostedTier[] = [
   {
     id: "pro",
     name: "Pro",
-    price: "$11",
-    cadence: "per month",
+    price: "$0",
+    cadence: "forever",
     audience: "Applications moving beyond the public allowance",
     capacity: "Up to 2,000 hosted receipts / day",
     access: "Managed API key",
-    selfServe: true,
+    selfServe: false,
   },
   {
     id: "ultra",
     name: "Ultra",
-    price: "$55",
-    cadence: "per month",
+    price: "$0",
+    cadence: "forever",
     audience: "Production services with sustained volume",
     capacity: "Up to 20,000 hosted receipts / day",
     access: "Managed API key",
-    selfServe: true,
+    selfServe: false,
   },
   {
     id: "institutional",
@@ -95,44 +96,5 @@ export const HOSTED_TIERS: HostedTier[] = [
 /** Name of the one-off receipt artefact, kept for display and reference only. */
 export const TRANSPARENCY_RECEIPT_LABEL = "Article 50 Transparency Receipt";
 
-/**
- * Card checkout that needs no account and no human.
- *
- * These are Stripe-hosted payment links on the APEX PSI store, wrapping the
- * same recurring prices the site sells through the signed-in flow
- * (supabase/functions/_shared/tiers.ts). Two doors, one product: a visitor can
- * pay here with no sign-in, or subscribe on /upgrade and get a managed key in
- * the same session.
- *
- * Provisioning after a direct payment is by email: /upgrade calls
- * sync-subscription, which looks the Stripe customer up by the signed-in
- * user's email and maps the price id back to the tier. So the buyer must
- * create the account with the same address they paid with — the copy says so.
- */
-export type DirectCheckout = {
-  tier: "pro" | "ultra";
-  name: string;
-  price: string;
-  cadence: string;
-  url: string;
-};
-
-export const DIRECT_CHECKOUT: DirectCheckout[] = [
-  {
-    tier: "pro",
-    name: "Pro",
-    price: "$11",
-    cadence: "per month",
-    url: "https://buy.stripe.com/cNidR10VP26seQEbswb7y0d",
-  },
-  {
-    tier: "ultra",
-    name: "Ultra",
-    price: "$55",
-    cadence: "per month",
-    url: "https://buy.stripe.com/4gM28jbAteTe5g4fIMb7y0c",
-  },
-];
-
-/** Where a direct-payer goes to turn a receipt into a working key. */
+/** Where a key holder manages keys and tier. */
 export const POST_PAYMENT_PATH = "/upgrade";
