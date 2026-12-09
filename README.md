@@ -22,7 +22,12 @@
 </p>
 
 <p align="center">
-  <code>RFC 8785 (JCS) · Ed25519 Signatures · SHA-256 Hash Chains · Monotonic Sequencing</code>
+  <code>Seal suite: SHA-256 + Ed25519 + ML-DSA-65 + LMS-W4-SHA256, over an RFC 6962 Merkle root · RFC 8785 (JCS) canonicalisation</code>
+</p>
+
+<p align="center">
+  <strong>Public ledger — 9 December 2026:</strong> 7,006 receipts sealed · 4 Bitcoin anchors confirmed · 1 anchor pending.
+  Check any receipt free at <a href="https://ai-governance-standard.com/verify">/verify</a>.
 </p>
 
 ---
@@ -195,7 +200,7 @@ To verify a seal with no install at all, use the browser tool at
 | Frontend | React · TypeScript · Vite · Tailwind CSS · Framer Motion |
 | UI System | shadcn/ui · Radix Primitives |
 | Backend | Supabase Edge Functions (Deno) · PostgreSQL with RLS |
-| Cryptography | SHA-256 · Ed25519 · Merkle trees · RFC 8785 JCS · LMS / ML-DSA hybrid |
+| Cryptography | SHA-256 · Ed25519 · ML-DSA-65 · LMS-W4-SHA256 · RFC 6962 Merkle trees · RFC 8785 JCS |
 | Redundancy | 3 verification nodes, 2-of-3 agreement, all operated by APEX |
 | Timestamping | OpenTimestamps / Bitcoin, state reported per record |
 
