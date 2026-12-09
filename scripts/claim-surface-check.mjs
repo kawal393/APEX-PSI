@@ -163,6 +163,14 @@ const WITHDRAWN_ONLY_FIELDS = {
   // can see what changed. Those quotes may carry the withdrawn phrases; the page's own claims
   // around them are scanned in full.
   "src/pages/IETFDraft.tsx": /filed:\s*'[^']*'/gs,
+  // The Section 1 evidence page quotes the AI Office's assessment letters word for word, in
+  // <em> blocks, so the Office's request is answered against its own text. One of those quotes
+  // carries the Office's own word "tamperproof" for the metadata it asked us to demonstrate;
+  // that is the regulator's wording, not a claim of ours, and the page's own copy states the
+  // mechanism as tamper-evident throughout. Only the quoted blocks are blanked here; every
+  // other word on the page — including any use of a withdrawn phrase outside the quotes — is
+  // scanned in full.
+  "src/pages/EUSection1Evidence.tsx": /<em>\s*“[\s\S]*?”\s*<\/em>/gs,
 };
 
 // ResearchReferences.tsx is a bibliography of other people's work. "Decentralised" there
