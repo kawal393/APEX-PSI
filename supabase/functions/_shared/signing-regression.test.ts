@@ -6,6 +6,13 @@ import { SigningCache } from "./signing-cache";
 import { deriveLMSKey, lmsSign, lmsSlot, lmsVerify } from "./pq_lms";
 import { signMlDsa65Strict } from "./psi_core";
 
+const { cachedKeygen } = vi.hoisted(() => ({ cachedKeygen: vi.fn() }));
+vi.mock("npm:@noble/post-quantum@0.6.1/ml-dsa.js", async (importOriginal) => {
+  const original = await importOriginal<{ ml_dsa65: typeof ml_dsa65 }>();
+  cachedKeygen.mockImplementation(original.ml_dsa65.keygen);
+  return { ml_dsa65: { ...original.ml_dsa65, keygen: cachedKeygen } };
+});
+
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("bounded signing initialization", () => {
@@ -69,14 +76,16 @@ describe("LMS byte parity with pre-optimization Web Crypto implementation", () =
 
 describe("ML-DSA institutional key initialization", () => {
   it("derives the same key once for concurrent signatures and rejects tampering", async () => {
+    const original = await vi.importActual<{ ml_dsa65: typeof ml_dsa65 }>("@noble/post-quantum/ml-dsa.js");
+    cachedKeygen.mockImplementation(original.ml_dsa65.keygen);
     const source = "notary-cache-test-seed";
     const seed = new Uint8Array(createHash("sha256").update(`APEX-PSI-PQC|mldsa|${source}`).digest());
-    const baseline = ml_dsa65.keygen(seed);
-    const keygen = vi.spyOn(ml_dsa65, "keygen");
+    const baseline = original.ml_dsa65.keygen(seed);
+    cachedKeygen.mockClear();
     vi.stubGlobal("Deno", { env: { get: (name: string) => name === "APEX_PSI_SIGNING_SEED" ? source : undefined } });
     const messages = ["first leaf", "second leaf", "third leaf"];
     const signatures = await Promise.all(messages.map(signMlDsa65Strict));
-    expect(keygen).toHaveBeenCalledTimes(1);
+    expect(cachedKeygen).toHaveBeenCalledTimes(1);
     for (let i = 0; i < signatures.length; i++) {
       expect(signatures[i].pk).toBe(Buffer.from(baseline.publicKey).toString("hex"));
       const sig = new Uint8Array(Buffer.from(signatures[i].sig, "hex"));

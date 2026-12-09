@@ -1,8 +1,9 @@
 # Notary resource-limit repair (9 Dec 2026)
-- [ ] Preserve signature bytes while removing per-hash asynchronous overhead and repeated ML-DSA key generation.
-- [ ] Run parity, concurrent initialization, cache bounds and epoch-rotation tests.
-- [ ] Deploy affected signers and verify real seal/lookup flows and fresh resource logs.
-- [ ] Resolve only the requested monitoring finding after deployed verification.
+- [x] Preserve signature bytes while removing per-hash asynchronous overhead and repeated ML-DSA key generation (cold disposable-key expansion 141–154 ms versus 1,511–1,637 ms).
+- [x] Run parity, concurrent initialization, cache bounds and epoch-rotation tests (232 passed, 5 existing skips).
+- [x] Deploy affected signers and verify real seal/lookup flows and fresh resource logs (APEX-NTR-DCB4CFA3C065A213: LMS and ML-DSA verified; no resource failures in the available fresh logs).
+- [ ] Exercise a production epoch boundary and sustained traffic — not verified by the two diagnostic seals; requires naturally advancing production slots or a separate controlled load environment, not spending public allowance to force rotation.
+- [x] Resolve only the requested monitoring finding after deployed verification; production epoch-boundary and sustained-load coverage remains explicitly open above.
 
 # Live truth closure (6 Dec 2026)
 - [x] Prove the public receipt lookup checks ML-DSA-65 on APEX-NTR-7A5ABD07E378B50A.
