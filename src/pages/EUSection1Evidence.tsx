@@ -371,7 +371,15 @@ const EUSection1Evidence = () => (
                   served by the signer service names the hybrid signing key as its headline Ed25519 key, while the
                   anchor file served as a static page on this site names the rotated ledger key as its headline
                   Ed25519 key. The signing keys themselves are published in the anchor&apos;s keys[] list under both
-                  documents — compare the keys inside the sample manifest against that list directly. The full record
+                  documents — compare the keys inside the sample manifest against that list directly.
+                  Which key is the headline key of the APEX PSI trust anchor was settled by the founder&apos;s
+                  ruling of 9 December 2026: the headline Ed25519 key is the rotated ledger key (apex-psi-2026) —
+                  the headline the published anchor file on this site carries. The signer-served document&apos;s
+                  top-level field is that service&apos;s own signing identity, the in-band signing key
+                  (apex-psi-hybrid-ed25519), published in the anchor&apos;s keys[] list with the status
+                  hybrid-only; it is not a second headline. The ruling settles the designation only: it changes
+                  no key, no signature and neither verdict in the record below, and both verdicts stand as
+                  measured. The full record
                   is{" "}
                   <a href="/eu-evidence/sample-verification-2026-12-09.json" className="text-gold hover:underline">
                     sample-verification-2026-12-09.json
@@ -607,9 +615,10 @@ const EUSection1Evidence = () => (
                 is the active ledger key, and the in-band hybrid suite signs with apex-psi-hybrid-ed25519 together
                 with apex-psi-mldsa65, the two keys carried in the sample manifest in section 5. Two disclosures a
                 precise reviewer should have: the anchor labels the ML-DSA-65 key “experimental” and the hybrid
-                Ed25519 key “hybrid-only”, and — as section 5 records — the static anchor file&apos;s headline
-                Ed25519 field names the rotated ledger key while the signer-served anchor document names the hybrid
-                key; the keys[] list, which the sample is checked against in the offline steps, is identical in
+                Ed25519 key “hybrid-only”, and — as section 5 records — this file&apos;s headline
+                Ed25519 field names the rotated ledger key, confirmed as the headline key of the trust anchor by
+                the founder&apos;s ruling of 9 December 2026, while the signer-served anchor document&apos;s
+                top-level field names that service&apos;s own signing identity, the hybrid key; the keys[] list, which the sample is checked against in the offline steps, is identical in
                 both.
               </p>
             </div>
@@ -725,6 +734,14 @@ const EUSection1Evidence = () => (
                   which now points at the watermark source in this repository); and this evidence page was
                   published, collecting all of it into the single link the correspondence asked for.
                 </li>
+                <li>
+                  • <span className="font-bold text-foreground">9 December 2026</span> — the headline-key
+                  designation was settled by the founder&apos;s ruling: the headline Ed25519 key of the trust
+                  anchor is the rotated ledger key (apex-psi-2026), as published in the anchor file in section 7.
+                  The hybrid key remains published in the anchor&apos;s keys[] list as the in-band signing key.
+                  No key was rotated, generated or changed by the ruling, and no signature or verdict in this
+                  pack was altered by it.
+                </li>
               </ul>
               <p className="text-xs text-muted-foreground">
                 Nothing in this log is backdated: the frozen results are the results of the runs made on the date
@@ -767,10 +784,10 @@ const EUSection1Evidence = () => (
               <li>
                 • <span className="font-bold text-foreground">Key status, as published.</span> The trust anchor
                 labels the ML-DSA-65 key experimental and the hybrid Ed25519 key hybrid-only; both signatures are
-                nevertheless required for a VALID verdict, and both verify on the published sample. The anchor
-                headline discrepancy disclosed in sections 5 and 7 stands as published until the anchor document
-                itself is revised through the project&apos;s own process — it is disclosed here rather than
-                silently resolved in an evidence pack.
+                nevertheless required for a VALID verdict, and both verify on the published sample. The headline
+                designation disclosed in sections 5 and 7 was settled by the founder&apos;s ruling of 9 December
+                2026 — the rotated ledger key is the headline key — and the history of the two verdicts is kept
+                in the record rather than rewritten.
               </li>
               <li>
                 • <span className="font-bold text-foreground">Benchmark environment.</span> The frozen numbers in
