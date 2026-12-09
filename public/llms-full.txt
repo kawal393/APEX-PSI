@@ -20,7 +20,7 @@ that timestamp and has not changed since. It does not judge whether the contents
 - It cannot make a false statement true, and it cannot make a true statement provable
   in a court on its own. It gives a document a date and a fingerprint that others can
   re-compute.
-- Verification is free forever and is not a paid tier. A higher tier buys capacity,
+- Verification is free forever and is not a paid tier. A higher tier adds capacity,
   never a finding.
 
 ## Hosted endpoint and tiers
@@ -33,13 +33,13 @@ The hosted notary is the public APEX PSI API:
 - Human door: https://ai-governance-standard.com/verify — public hash verification, no account.
 
 Hosted capacity tiers, as published on the site. Verification is free on every tier;
-a tier buys sealing capacity, never a finding:
+a tier adds sealing capacity, never a finding — and every tier is free forever:
 
 | Tier | Price | Hosted receipts |
 |---|---|---|
 | Free | $0 | 100 per day, no key |
-| Pro | $11/month | 2,000 per day |
-| Ultra | $55/month | 20,000 per day |
+| Pro | $0 | 2,000 per day |
+| Ultra | $0 | 20,000 per day |
 
 Rate limits on the free allowance: 20 operations per minute, 100 per day, enforced per
 server instance. An API key raises the ceiling for a workload; it is never required to
@@ -128,21 +128,21 @@ Our rule: a draft is called filed only when its datatracker **series** URL retur
 The datatracker's revision-suffixed document URLs answer 404, so the series URL is the
 one to check.
 
-One more, in its own series: `draft-singh-psi-agent-03`, "Binding Decisions and Settlements
-to Agent Action Records", intended status Experimental. Submitted 15 November 2026 as
-submission 172443 and posted the same day. Measured 16 November 2026, the registry's own
-copy returns HTTP 200, 34,484 bytes, sha256
-`ce14437dd82a91deb7921287d9b862caf6c1fa5b9dd5f6a55b033ab93bc753fd`, 15 pages:
-https://www.ietf.org/archive/id/draft-singh-psi-agent-03.txt
+One more, in its own series: `draft-singh-psi-agent-04`, "Binding Decisions and Settlements
+to Agent Action Records", intended status Experimental. Submitted 10 December 2026 and
+posted the same day. Document date 10 December 2026, expires 13 June 2027. Our copy —
+50,634 bytes, 1,175 lines, 21 pages, sha256
+`fd5db7373bac3a401a7512008a57efe904f43eeb95335c14e77df18191d1a56c`:
+https://www.ai-governance-standard.com/ietf/draft-singh-psi-agent-04.txt
+Registry copy: https://www.ietf.org/archive/id/draft-singh-psi-agent-04.txt
 Datatracker record: https://datatracker.ietf.org/doc/draft-singh-psi-agent/
-Document date 15 November 2026, expires 19 May 2027. Our copy and its fingerprint:
-https://www.ai-governance-standard.com/ietf/draft-singh-psi-agent-03.txt
-https://www.ai-governance-standard.com/ietf/draft-singh-psi-agent-03.identity.json
-The -03 supersedes the -02 (submission 172438, also posted); it corrected the Author's
-Address label and four citations. The -02 stays in the repository byte for byte, as the
-record of what was posted before that. It is a published Internet-Draft: an independent
-open specification under IETF technical review, not yet on the RFC standards track and
-adopted by no working group. The digest records that these bytes are the bytes the
+The -04 supersedes the -03 (submission 172443, posted 15 November 2026); it adds a section
+mapping the envelope to agent audit trails and an informative appendix carrying the Agent
+Run Envelope and the public demonstration of 4 December 2026. The -03 stays in the
+repository byte for byte, as the record of what was posted before that. It is a published
+Internet-Draft: an independent open specification under IETF technical review, not yet on
+the RFC standards track and adopted by no working group. The digest records that these
+bytes are the bytes the
 registry holds; it records nothing about the text being correct, adopted, approved or
 lawful.
 
