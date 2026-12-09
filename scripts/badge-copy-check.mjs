@@ -71,9 +71,16 @@ const hits = [];
 // phrase inside quotation marks on that one page is an example, not a claim, so it is
 // allowed there and nowhere else. The rule is narrow on purpose: one file, and only inside
 // quotes.
+//
+// Test files carry the same kind of example: the article-copy-rules test feeds banned
+// phrases to the correction engine as input fixtures, inside quotes, to prove the engine
+// rewrites them. A quoted phrase in a test file is data for a test, not copy the site
+// publishes, so it is allowed on the same terms — test files only, and only inside quotes.
+// An unquoted occurrence in a test file is still refused, as is a quoted one anywhere else.
 const QUOTING_FILE = /[\\/]pages[\\/]Corrections\.tsx$/;
+const TEST_FILE = /(^|[\\/])tests?[\\/]|\.(test|spec)\.[tj]sx?$/;
 const isQuotedExample = (file, line, phrase) => {
-  if (!QUOTING_FILE.test(file)) return false;
+  if (!QUOTING_FILE.test(file) && !TEST_FILE.test(file)) return false;
   const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`[“"][^“”"]*${escaped}[^“”"]*[”"]`).test(line);
 };
