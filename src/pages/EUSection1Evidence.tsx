@@ -29,6 +29,31 @@ const Card = ({ children }: { children: React.ReactNode }) => (
   <div className="rounded-xl border border-border bg-card/40 p-5">{children}</div>
 );
 
+// The sealed sample assets are published as base64 text artifacts (the
+// repository path used for this pack carries text). This reconstructs the
+// exact sealed file in the browser — check its SHA-256 against the value
+// printed beside it.
+const SampleDownload = ({ b64Path, fileName, mime }: { b64Path: string; fileName: string; mime: string }) => (
+  <button
+    type="button"
+    className="mt-1 rounded-md border border-gold/40 bg-gold/5 px-3 py-1.5 text-[11px] font-bold text-gold hover:bg-gold/10 transition-colors"
+    onClick={async () => {
+      const text = await (await fetch(b64Path)).text();
+      const bin = atob(text.replace(/\s+/g, ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }}
+  >
+    Download {fileName} — the exact sealed bytes
+  </button>
+);
+
 type ReqRow = { req: string; mech: string; artifacts: { label: string; to?: string; href?: string }[] };
 
 const REQUIREMENTS: ReqRow[] = [
@@ -37,7 +62,7 @@ const REQUIREMENTS: ReqRow[] = [
     mech: "PSI-INBAND-v1 manifest embedded inside the file bytes (JUMBF framing; JPEG APP11, PNG caBX, MP4 uuid box, WAV RIFF chunk, PDF/text trailer block). The claim is canonicalised with RFC 8785 (JCS) and hybrid-signed; hard_binding.pre_embed_sha256 binds the exact pre-embed bytes, so any later edit fails the binding check.",
     artifacts: [
       { label: "Specification + live tool", to: "/inband" },
-      { label: "Sealed sample (PNG)", href: "/eu-evidence/sample-sealed.png" },
+      { label: "Sealed sample (PNG, base64 artifact)", href: "/eu-evidence/sample-sealed.png.b64.txt" },
       { label: "Sample manifest JSON", href: "/eu-evidence/sample-sealed.manifest.json" },
     ],
   },
@@ -277,17 +302,23 @@ const EUSection1Evidence = () => (
               <p>
                 One asset, sealed in institutional mode on {E.meta.runDate} with the repository&apos;s own code, is
                 published here with everything needed to check it without trusting this site: the sealed file, its
-                manifest JSON, and the verification record produced by the published verification code.
+                manifest JSON, and the verification record produced by the published verification code. The sealed
+                assets are published as base64 text artifacts; the download buttons reconstruct the exact sealed
+                files in your browser, and the SHA-256 values printed below are the hashes of those reconstructed
+                files — verify them after downloading.
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-border bg-background/60 p-4">
                   <p className="text-[10px] font-black uppercase tracking-widest text-gold mb-2">Sample — PNG (watermarked)</p>
                   <ul className="space-y-1.5 text-xs">
                     <li>
-                      <a href="/eu-evidence/sample-sealed.png" className="text-gold hover:underline font-mono">
-                        sample-sealed.png
+                      <a href="/eu-evidence/sample-sealed.png.b64.txt" className="text-gold hover:underline font-mono">
+                        sample-sealed.png.b64.txt
                       </a>{" "}
-                      — {E.samples.png.sealedBytes.toLocaleString()} bytes
+                      — the sealed PNG as a base64 artifact; {E.samples.png.sealedBytes.toLocaleString()} bytes
+                      when decoded.
+                      <br />
+                      <SampleDownload b64Path="/eu-evidence/sample-sealed.png.b64.txt" fileName="sample-sealed.png" mime="image/png" />
                     </li>
                     <li className="font-mono break-all text-muted-foreground">SHA-256 {E.samples.png.finalSha256}</li>
                     <li>
@@ -306,10 +337,13 @@ const EUSection1Evidence = () => (
                   <p className="text-[10px] font-black uppercase tracking-widest text-gold mb-2">Sample — JPEG (manifest only)</p>
                   <ul className="space-y-1.5 text-xs">
                     <li>
-                      <a href="/eu-evidence/sample-sealed.jpg" className="text-gold hover:underline font-mono">
-                        sample-sealed.jpg
+                      <a href="/eu-evidence/sample-sealed.jpg.b64.txt" className="text-gold hover:underline font-mono">
+                        sample-sealed.jpg.b64.txt
                       </a>{" "}
-                      — {E.samples.jpeg.sealedBytes.toLocaleString()} bytes
+                      — the sealed JPEG as a base64 artifact; {E.samples.jpeg.sealedBytes.toLocaleString()} bytes
+                      when decoded.
+                      <br />
+                      <SampleDownload b64Path="/eu-evidence/sample-sealed.jpg.b64.txt" fileName="sample-sealed.jpg" mime="image/jpeg" />
                     </li>
                     <li className="font-mono break-all text-muted-foreground">SHA-256 {E.samples.jpeg.finalSha256}</li>
                     <li>
@@ -377,7 +411,7 @@ const EUSection1Evidence = () => (
               <div>
                 <p className="text-xs font-bold text-foreground mb-2">Offline verification, step by step</p>
                 <ol className="list-decimal ml-5 space-y-1.5 text-xs text-foreground/80">
-                  <li>Download the sample and its manifest JSON above. No account, no key, no call to this site is needed for any step.</li>
+                  <li>Download the sample with the button above (or decode the published base64 artifact yourself) and take its manifest JSON. No account, no key, no call to this site is needed for any step. Confirm the downloaded file&apos;s SHA-256 equals the value printed above before relying on it.</li>
                   <li>Extract the manifest box from the file using the container layout specified at <Link to="/inband" className="text-gold hover:underline">/inband</Link> (PNG: the caBX chunk whose payload begins with the APEXPSI-C2PA-V1 magic) and confirm it is byte-identical to the published manifest JSON.</li>
                   <li>Canonicalise the manifest&apos;s claim object with RFC 8785 (JCS) and verify the Ed25519 signature (RFC 8032) and the ML-DSA-65 signature (FIPS 204) with any standard library, using the public keys carried in the manifest.</li>
                   <li>Compare those public keys against the published trust anchor (section 7): the signing keys are the anchor&apos;s keys[] entries apex-psi-hybrid-ed25519 and apex-psi-mldsa65.</li>
