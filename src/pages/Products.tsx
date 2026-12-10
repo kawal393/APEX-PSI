@@ -267,7 +267,7 @@ const Products = ({ embedded = false }: { embedded?: boolean }) => {
                 The same products are listed here and on external marketplaces — hosted capacity is issued here, free.
               </p>
             </div>
-            <HostedTiers />
+            <HostedTiers only={["free", "pro", "ultra"]} />
           </div>
         </section>
 
