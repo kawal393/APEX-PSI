@@ -1,3 +1,10 @@
+# Free managed key journey (10 Dec 2026)
+- [x] Connect each plan to sign-in and explicit key provisioning at the chosen capacity.
+- [x] Remove obsolete payment confirmation and subscription syncing from the access page.
+- [x] Preserve usage across plan changes and replacement keys; real Pro → Ultra → replacement retained 1 used receipt, concurrent requests reused one key.
+- [x] Deploy provisioning and verify desktop/mobile, anonymous refusal, and real seal APEX-NTR-3D5F6BE7FE3DDD8B (public ML-DSA verification passed); 236 tests passed, 5 existing skips.
+- [ ] Publish the website changes — backend is deployed; website publishing not requested in this turn.
+
 # Notary resource-limit repair (9 Dec 2026)
 - [x] Preserve signature bytes while removing per-hash asynchronous overhead and repeated ML-DSA key generation (cold disposable-key expansion 141–154 ms versus 1,511–1,637 ms).
 - [x] Run parity, concurrent initialization, cache bounds and epoch-rotation tests (232 passed, 5 existing skips).

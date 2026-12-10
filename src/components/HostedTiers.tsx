@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { HOSTED_TIERS, salesMailto } from "@/lib/commerce";
+import { Button } from "@/components/ui/button";
+import { hostedAccessPath, type ManagedTier } from "@/lib/hosted-access";
 
 /**
  * The hosted product ladder.
@@ -11,7 +13,7 @@ import { HOSTED_TIERS, salesMailto } from "@/lib/commerce";
  * hosted capacity is issued here, so that address is never offered as a
  * purchase.
  */
-const HostedTiers = ({ currentTier, only }: { currentTier?: string; only?: string[] }) => {
+const HostedTiers = ({ currentTier, only, onSelect, busy = false }: { currentTier?: string; only?: string[]; onSelect?: (tier: ManagedTier) => void; busy?: boolean }) => {
   return (
     <div className={`grid gap-4 md:grid-cols-2 ${only && only.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
       {HOSTED_TIERS.filter((tier) => !only || only.includes(tier.id)).map((tier) => {
@@ -47,12 +49,15 @@ const HostedTiers = ({ currentTier, only }: { currentTier?: string; only?: strin
 
               {(tier.id === "pro" || tier.id === "ultra") && (
                 <>
-                  <Link
-                    to="/upgrade"
-                    className="inline-flex items-center justify-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-bold text-background transition-opacity hover:opacity-90"
-                  >
-                    Get your free key <ArrowRight className="h-4 w-4" />
-                  </Link>
+                  {onSelect ? (
+                    <Button variant="hero" disabled={busy} onClick={() => onSelect(tier.id as ManagedTier)}>
+                      Get your free key <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <Button variant="hero" asChild>
+                      <Link to={hostedAccessPath(tier.id)}>Get your free key <ArrowRight className="h-4 w-4" /></Link>
+                    </Button>
+                  )}
                   <p className="text-[11px] leading-snug text-muted-foreground">
                     Free forever — no card, no payment. Sign in on the upgrade page and your
                     managed key is issued there.

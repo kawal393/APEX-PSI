@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HostedTiers from "@/components/HostedTiers";
@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { SITE_URL } from "@/lib/site";
-import { RAPIDAPI_LISTING_URL, salesMailto } from "@/lib/commerce";
+import { hostedSignInPath, managedTier, type ManagedTier } from "@/lib/hosted-access";
+import { useAuth } from "@/contexts/AuthContext";
 import { reportFreeApiKeyConversion } from "@/lib/ads-consent";
 import { toast } from "sonner";
 
@@ -26,91 +27,50 @@ type KeyRow = {
 };
 
 const Upgrade = () => {
-  const [params] = useSearchParams();
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user, loading } = useAuth();
+  const signedIn = !!user;
+  const selectedTier = managedTier(params.get("tier")) ?? "pro";
   const [keys, setKeys] = useState<KeyRow[]>([]);
   const [freshKey, setFreshKey] = useState<string | null>(null);
-  const [tier, setTier] = useState<string>("free");
-  const [planLimit, setPlanLimit] = useState<number | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const status = params.get("status");
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setSignedIn(!!data.user));
-  }, []);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadKeys = useCallback(async () => {
-    const { data } = await supabase.functions.invoke("api-keys", { body: { action: "list" } });
-    if (data?.keys) setKeys(data.keys as KeyRow[]);
-    // Self-serve: a signed-in user with no keys gets a free key instantly, once.
-    if (Array.isArray(data?.keys) && data.keys.length === 0 && !sessionStorage.getItem("apex_autokey")) {
-      sessionStorage.setItem("apex_autokey", "1");
-      const { data: created } = await supabase.functions.invoke("create-api-key", { body: { name: "default" } });
-      if (created?.apiKey) {
-        setFreshKey(created.apiKey);
-        void reportFreeApiKeyConversion();
-        const { data: again } = await supabase.functions.invoke("api-keys", { body: { action: "list" } });
-        if (again?.keys) setKeys(again.keys as KeyRow[]);
-      }
-    }
+    const { data, error } = await supabase.functions.invoke("api-keys", { body: { action: "list" } });
+    if (error || data?.error) throw new Error("Could not load your keys. Please try again.");
+    setKeys(Array.isArray(data?.keys) ? data.keys : []);
   }, []);
-
-  const syncPlan = useCallback(async (): Promise<string> => {
-    const { data } = await supabase.functions.invoke("sync-subscription", { body: {} });
-    if (data?.tier) setTier(String(data.tier));
-    if (typeof data?.daily_limit === "number") setPlanLimit(data.daily_limit);
-    return data?.tier ? String(data.tier) : "free";
-  }, []);
-
-  // After a card payment the plan can take a few seconds to confirm with Stripe.
-  // Retry briefly, then make sure the buyer leaves with a working key on screen.
-  const confirmAfterPayment = useCallback(async () => {
-    setConfirming(true);
-    let current = "free";
-    for (let attempt = 0; attempt < 6; attempt++) {
-      current = await syncPlan();
-      if (current !== "free") break;
-      await new Promise((r) => setTimeout(r, 3000));
-    }
-    const { data } = await supabase.functions.invoke("api-keys", { body: { action: "list" } });
-    const list = Array.isArray(data?.keys) ? (data.keys as KeyRow[]) : [];
-    const flag = `apex_paidkey_${current}`;
-    if (current !== "free" && !list.some((k) => k.tier === current) && !sessionStorage.getItem(flag)) {
-      sessionStorage.setItem(flag, "1");
-      const { data: created } = await supabase.functions.invoke("create-api-key", { body: { name: `${current}-production` } });
-      if (created?.apiKey) setFreshKey(created.apiKey);
-    }
-    sessionStorage.setItem("apex_autokey", "1");
-    await loadKeys();
-    setConfirming(false);
-  }, [syncPlan, loadKeys]);
 
   useEffect(() => {
-    if (!signedIn) return;
-    if (status === "success") void confirmAfterPayment();
-    else syncPlan().finally(loadKeys);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, status]);
+    if (!user) { setKeys([]); setFreshKey(null); return; }
+    void loadKeys().catch((error: Error) => setErr(error.message));
+  }, [user, loadKeys]);
 
   const copy = (text: string, label: string) => {
-    void navigator.clipboard.writeText(text);
-    toast.success(label);
+    void navigator.clipboard.writeText(text).then(() => toast.success(label)).catch(() => toast.error("Could not copy. Select and copy the text instead."));
   };
 
-  async function createKey() {
+  async function createKey(chosen: ManagedTier = selectedTier) {
+    if (!user) { navigate(hostedSignInPath(chosen)); return; }
+    setParams({ tier: chosen }, { replace: true });
     setBusy("create");
     setErr(null);
+    setNotice(null);
     try {
-      const { data, error } = await supabase.functions.invoke("create-api-key", { body: { name: "default" } });
+      const { data, error } = await supabase.functions.invoke("create-api-key", { body: { name: `${chosen}-production`, tier: chosen } });
       if (error) throw new Error("Could not create a key right now. Please try again in a moment.");
       if (data?.error) throw new Error(String(data.error));
       if (data?.apiKey) {
         setFreshKey(data.apiKey);
         void reportFreeApiKeyConversion();
-        loadKeys();
-      }
+        await loadKeys();
+      } else if (data?.existing) {
+        setNotice("Your existing key is ready at the selected capacity. Keep using it; today’s usage is unchanged. If you lost it, revoke it below and create a replacement.");
+        await loadKeys();
+      } else { throw new Error("No key was returned. Please try again."); }
     } catch (e) {
       setErr(String((e as Error)?.message || e));
     } finally {
@@ -119,8 +79,16 @@ const Upgrade = () => {
   }
 
   async function revoke(id: string) {
-    await supabase.functions.invoke("api-keys", { body: { action: "revoke", id } });
-    loadKeys();
+    setBusy(id);
+    setErr(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("api-keys", { body: { action: "revoke", id } });
+      if (error || data?.error) throw new Error("Could not revoke this key. Please try again.");
+      setFreshKey(null);
+      setNotice("Key revoked. You can create a replacement; today’s usage is retained.");
+      await loadKeys();
+    } catch (error) { setErr(error instanceof Error ? error.message : "Could not revoke this key."); }
+    finally { setBusy(null); }
   }
 
   return (
@@ -146,65 +114,24 @@ const Upgrade = () => {
           service commitments. Higher capacity never changes a verification result.
         </p>
 
-        {status === "success" && (
-          <div className="mb-8 rounded-lg border border-gold/40 bg-gold/5 p-4 text-sm">
-            {signedIn === false
-              ? "Payment received. Sign in with the same email you paid with and your key will be ready here."
-              : confirming
-                ? "Payment received. Confirming your plan with Stripe…"
-                : tier !== "free"
-                  ? `Plan active: ${tier.toUpperCase()}${planLimit && planLimit > 0 ? ` — ${planLimit.toLocaleString()} hosted receipts per day` : ""}. Every key below now carries this capacity.`
-                  : "Payment received. Stripe has not confirmed the plan yet — refresh this page in a minute. If you paid with a different email, contact us and we will link it."}
-          </div>
-        )}
-        {status === "cancelled" && (
-          <div className="mb-8 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
-            Checkout was cancelled. Nothing was charged.
-          </div>
-        )}
-        {err && <div className="mb-6 rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-300">{err}</div>}
-
+        {err && <div role="alert" className="mb-6 rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-foreground">{err}</div>}
+        {notice && <p role="status" className="mb-6 border border-border p-4 text-sm">{notice}</p>}
         <div className="mb-12">
-          <HostedTiers currentTier={tier} />
-          <p className="mt-4 text-xs text-muted-foreground">
-            Buying here is what raises hosted capacity. Pay by card without signing in, then
-            open this page signed in with the email on that card: it reads the plan from Stripe
-            and issues the key at that capacity. Subscribing while signed in does both in one
-            pass. The same plans are published as a listing on the RapidAPI
-            marketplace —{" "}
-            <a
-              href={RAPIDAPI_LISTING_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gold hover:underline"
-            >
-              view the listing
-            </a>
-            ; a subscription taken there is billed by them, not provisioned by us. Institutional
-            volume is arranged by{" "}
-            <a href={salesMailto("Institutional")} className="text-gold hover:underline">
-              direct agreement
-            </a>
-            .
-          </p>
+          <HostedTiers currentTier={keys[0]?.tier} onSelect={(chosen) => { void createKey(chosen); }} busy={busy !== null || loading} />
+          <p className="mt-4 text-xs text-muted-foreground">Pro and Ultra are free forever. No card or payment is required. Sign in, choose your capacity and receive a managed key. Changing capacity does not reset today’s usage.</p>
         </div>
-
-        {signedIn === false && (
-          <div className="mb-10 rounded-lg border border-border bg-card p-6 text-sm">
-            <p className="mb-4 text-muted-foreground">
-              You can pay by card above without signing in at all. Sign in with the email on the card to turn a payment
-              into a managed API key, and to see your remaining daily capacity.
-            </p>
-            <Button variant="hero" asChild><Link to="/auth">Sign in</Link></Button>
+        {!loading && !signedIn && (
+          <div className="mb-10 border border-border p-6 text-sm">
+            <p className="mb-4 text-muted-foreground">Sign in to get your free {selectedTier === "ultra" ? "Ultra" : "Pro"} key and see your daily usage.</p>
+            <Button variant="hero" asChild><Link to={hostedSignInPath(selectedTier)}>Sign in</Link></Button>
           </div>
         )}
-
         {signedIn && (
           <Card>
             <CardContent className="p-6">
               <div className="mb-1 flex items-center justify-between">
                 <h2 className="text-lg font-semibold">Your API keys</h2>
-                <Button size="sm" variant="heroOutline" disabled={busy === "create"} onClick={createKey}>
+                <Button size="sm" variant="heroOutline" disabled={busy !== null} onClick={() => { void createKey(); }}>
                   {busy === "create" ? "Creating…" : "Create key"}
                 </Button>
               </div>
@@ -242,7 +169,7 @@ const Upgrade = () => {
                           {k.daily_limit === -1 ? "no daily cap set" : `${k.daily_used} / ${k.daily_limit} today`}
                         </div>
                       </div>
-                      <Button size="sm" variant="ghost" onClick={() => revoke(k.id)}>Revoke</Button>
+                      <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => { void revoke(k.id); }}>Revoke</Button>
                     </li>
                   ))}
                 </ul>

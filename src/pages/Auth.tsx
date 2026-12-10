@@ -3,12 +3,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import AuthForm from "@/components/auth/AuthForm";
 import apexLogo from "@/assets/apex-logo.png";
 import { Shield, Users, TrendingUp } from "lucide-react";
+import { safeNextPath } from "@/lib/safe-next";
 
 const Auth = () => {
   const { user, loading } = useAuth();
   const [searchParams] = useSearchParams();
   const requestedNext = searchParams.get("next");
-  const next = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
+  const next = safeNextPath(requestedNext);
 
   if (loading) return null;
   if (user) return <Navigate to={next} replace />;

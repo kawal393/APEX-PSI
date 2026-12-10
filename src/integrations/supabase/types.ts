@@ -2722,6 +2722,15 @@ export type Database = {
         Returns: boolean
       }
       next_lms_slot: { Args: { p_count?: number }; Returns: number }
+      provision_free_managed_key: {
+        Args: {
+          p_key_hash: string
+          p_name: string
+          p_tier: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       recent_witness_contradictions: {
         Args: { p_limit?: number }
         Returns: {

@@ -1,8 +1,8 @@
-// create-api-key — mints an APEX PSI API key for the signed-in user at the
-// daily_limit of their active subscription tier. The raw key is shown ONCE and
+// create-api-key — provisions free managed capacity for a verified user.
+// Existing keys are reused; usage is retained. The raw key is shown ONCE and
 // never stored (only its SHA-256 hash is kept, matching notarize's gate).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { FREE_DAILY_LIMIT } from "../_shared/tiers.ts";
+import { freeKeyTier } from "../_shared/free-key-tier.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,36 +37,17 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    let tier = "free";
-    let dailyLimit = FREE_DAILY_LIMIT;
-    let subId: string | null = null;
-    const { data: sub } = await supabase
-      .from("notary_subscriptions")
-      .select("tier,daily_limit,stripe_subscription_id,status")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (sub && sub.status === "active") {
-      tier = sub.tier;
-      dailyLimit = sub.daily_limit;
-      subId = sub.stripe_subscription_id;
-    }
-
     const raw = randomKey();
     const api_key_hash = await hashSHA256(raw);
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
+    const selected = freeKeyTier(body.tier ?? "pro");
+    if (!selected) return json({ error: "Choose Pro or Ultra for a free managed key." }, 400);
     const name = typeof body?.name === "string" ? body.name.slice(0, 80) : "Default";
-
-    const { error: insErr } = await supabase.from("notary_api_keys").insert({
-      user_id: user.id,
-      api_key_hash,
-      name,
-      tier,
-      daily_limit: dailyLimit,
-      stripe_subscription_id: subId,
+    const { data: provisioned, error: insErr } = await supabase.rpc("provision_free_managed_key", {
+      p_user_id: user.id, p_tier: selected.tier, p_key_hash: api_key_hash, p_name: name,
     });
     if (insErr) return json({ error: String(insErr.message || insErr) }, 500);
-
-    return json({ apiKey: raw, tier, daily_limit: dailyLimit, note: "Store this key now — it is shown only once." });
+    return json({ ...(provisioned?.existing ? { existing: true } : { apiKey: raw }), tier: selected.tier, daily_limit: selected.dailyLimit, note: provisioned?.existing ? "Your existing key remains valid. Capacity updated without resetting usage." : "Store this key now — it is shown only once." });
   } catch (err) {
     return json({ error: String((err as Error)?.message || err) }, 500);
   }
