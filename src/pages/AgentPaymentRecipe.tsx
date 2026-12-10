@@ -93,7 +93,7 @@ const AgentPaymentRecipe = () => {
       <Navbar />
       <main className="pt-28 pb-16 px-4">
         <div className="container mx-auto max-w-7xl">
-          <p className="text-xs tracking-widest text-primary mb-2">DEVELOPER RECIPE · DRAFT-SINGH-PSI-AGENT-02</p>
+          <p className="text-xs tracking-widest text-primary mb-2">DEVELOPER RECIPE · DRAFT-SINGH-PSI-AGENT-04</p>
           <h1 className="text-3xl sm:text-6xl font-black uppercase mb-4 text-chrome-gradient">Agent pays. Evidence stays.</h1>
           <p className="text-muted-foreground max-w-3xl mb-10">
             Payment rails record that money moved. This recipe records why it was allowed to move: who authorised the agent,
@@ -102,7 +102,7 @@ const AgentPaymentRecipe = () => {
           </p>
 
           <section className="mb-12 border border-border p-5">
-            <h2 className="text-sm font-bold tracking-widest uppercase text-muted-foreground mb-2">Status — checked 12 Nov 2026</h2>
+            <h2 className="text-sm font-bold tracking-widest uppercase text-muted-foreground mb-2">Status — checked 11 Dec 2026</h2>
             <ul className="text-sm text-muted-foreground space-y-1 list-disc pl-5">
               <li><span className="text-foreground">Envelope format:</span> draft-singh-psi-agent-04 is filed with the IETF — submitted 10 December 2026 and posted the same day — an independent open specification under IETF technical review, not yet on the RFC standards track. <Link to="/drafts" className="underline text-primary">Read it</Link>.</li>
               <li><span className="text-foreground">Sealing the envelope:</span> live today on the hosted notary and through the MCP server.</li>
