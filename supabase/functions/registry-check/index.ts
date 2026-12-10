@@ -5,6 +5,7 @@
 // Verified Supplier Registry listing.
 
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { safeFetch } from '../_shared/safe-fetch.ts';
 
 const TIMEOUT_MS = 8000;
 
@@ -26,7 +27,7 @@ async function timedFetch(url: string, init?: RequestInit): Promise<Response | n
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
-    return await fetch(url, { ...init, signal: ctl.signal, redirect: "follow" });
+    return await safeFetch(url, { ...init, signal: ctl.signal });
   } catch {
     return null;
   } finally {

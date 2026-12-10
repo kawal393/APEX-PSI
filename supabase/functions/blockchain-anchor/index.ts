@@ -11,6 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isInternalCall, resolveCaller } from "../_shared/caller.ts";
 import {
   submitDigestToCalendars,
   getBitcoinTip,
@@ -52,6 +53,12 @@ Deno.serve(async (req) => {
   try {
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
     const action: string = body.action ?? new URL(req.url).searchParams.get("action") ?? "history";
+
+    // Writing anchors contacts external calendars and inserts rows: internal jobs or admins only.
+    if (["anchor", "anchor-commit", "refresh"].includes(action) && !isInternalCall(req)) {
+      const caller = await resolveCaller(req, supabase);
+      if (!caller.isAdmin) return json({ error: "Anchoring is run by the scheduled job; read history or verify instead." }, 403);
+    }
 
     // ── ANCHOR ─────────────────────────────────────────────────────────
     if (action === "anchor") {

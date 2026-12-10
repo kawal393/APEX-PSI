@@ -99,6 +99,13 @@
       "when": 1796893832513,
       "tag": "0013_free_key_always_returns_new_key",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796923665580,
+      "tag": "0014_server_owned_verifications_and_auditor_guard",
+      "breakpoints": true
     }
   ]
 }

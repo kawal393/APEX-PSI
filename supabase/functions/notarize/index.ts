@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { safeFetch } from "../_shared/safe-fetch.ts";
 import { lmsSignInstitutional, LMS_ALGORITHM } from "../_shared/pq_lms.ts";
 import { rfc6962Root, signEd25519Strict, reserveLmsSlots, MERKLE_PROFILE, signMlDsa65Strict, institutionalSigningSeed } from "../_shared/psi_core.ts";
 import {
@@ -437,7 +438,7 @@ Deno.serve(async (req) => {
             for (const wh of webhooks) {
               if (wh.events?.includes("notarization.created") || wh.events?.includes("verification.completed")) {
                 try {
-                  await fetch(wh.url, {
+                  await safeFetch(wh.url, {
                     method: "POST",
                     headers: {
                       "Content-Type": "application/json",

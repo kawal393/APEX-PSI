@@ -319,13 +319,15 @@ serve(async (req) => {
 
     const allOnline = nodes.every((n) => n.status === "online");
 
-    // Get recent events
-    const { data: events } = await serviceClient
-      .from("lattice_config")
-      .select("*")
-      .like("key", "event:%")
-      .order("created_at", { ascending: false })
-      .limit(20);
+    // Event details are admin-only; the public board shows liveness only.
+    const { data: events } = isAdmin || isNode
+      ? await serviceClient
+        .from("lattice_config")
+        .select("*")
+        .like("key", "event:%")
+        .order("created_at", { ascending: false })
+        .limit(20)
+      : { data: [] };
 
     return json({
       latticeHealth: allOnline ? "OPTIMAL" : "DEGRADED",

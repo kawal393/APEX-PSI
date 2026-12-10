@@ -165,28 +165,7 @@ const ComplianceQuestionnaire = ({ onComplete, existingData }: Props) => {
       // The overall score and status are computed by the server from the saved
       // answers; the browser no longer writes them.
 
-      // Update verification_history based on scoring
-      const { score: _s, breakdown } = calculateScore(data);
-      const articleMap: Record<string, string> = {
-        "Article 5": "Article 5",
-        "Article 6": "Article 6",
-        "Article 9": "Article 9",
-        "Article 13": "Article 13",
-        "Article 14": "Article 14",
-      };
-
-      for (const [article, info] of Object.entries(breakdown)) {
-        if (!articleMap[article]) continue;
-        const vStatus = info.score >= info.max * 0.8 ? "verified" : info.score > 0 ? "pending" : "failed";
-        await supabase
-          .from("verification_history")
-          .update({
-            status: vStatus,
-            verified_at: vStatus === "verified" ? new Date().toISOString() : null,
-          })
-          .eq("user_id", user.id)
-          .eq("article_number", article);
-      }
+      // Per-article verification status is set only by the server-side verification run.
 
       toast.success("Compliance assessment completed!");
       onComplete();

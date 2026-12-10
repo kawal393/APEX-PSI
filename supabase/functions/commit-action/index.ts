@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
     let hashMismatch = false;
     if (client_commit_hash && client_commit_hash !== commitHash) {
       hashMismatch = true;
-      console.warn(`[Engine] Hash mismatch detected from ${clientIP}: client=${client_commit_hash}, server=${commitHash}`);
+      console.warn(`[Engine] Hash mismatch detected: client=${client_commit_hash}, server=${commitHash}`);
     }
 
     // One-time control token: only the creator can later challenge/prove this commit.

@@ -79,13 +79,20 @@ Deno.serve(async (req) => {
     // Verify the commit exists in the ledger
     const { data: commit, error: commitError } = await serviceClient
       .from("gallows_ledger")
-      .select("commit_id, phase, status")
+      .select("commit_id, phase, status, user_id")
       .eq("commit_id", commit_id)
       .single();
 
     if (commitError || !commit) {
       return new Response(JSON.stringify({ error: "Commit not found in ledger" }), {
         status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (commit.user_id && commit.user_id === user.id) {
+      return new Response(JSON.stringify({ error: "Auditors cannot review their own ledger entries" }), {
+        status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
