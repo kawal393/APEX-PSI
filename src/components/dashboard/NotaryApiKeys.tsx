@@ -19,20 +19,10 @@ interface ApiKey {
   api_key_hash: string;
 }
 
-async function hashSHA256(data: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-function generateApiKey(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
-  return `apex_ntry_${hex}`;
-}
-
 const TIER_CONFIG: Record<string, { label: string; color: string; limit: number }> = {
   free: { label: "Free", color: "bg-muted text-muted-foreground", limit: 100 },
-  pro: { label: "Pro", color: "bg-primary/10 text-primary border-primary/20", limit: 10000 },
+  pro: { label: "Pro", color: "bg-primary/10 text-primary border-primary/20", limit: 2000 },
+  ultra: { label: "Ultra", color: "bg-gold/10 text-gold border-gold/20", limit: 20000 },
   enterprise: { label: "Enterprise", color: "bg-gold/10 text-gold border-gold/20", limit: -1 },
 };
 
@@ -52,6 +42,7 @@ const NotaryApiKeys = () => {
       .from("notary_api_keys")
       .select("*")
       .eq("user_id", user.id)
+      .eq("revoked", false)
       .order("created_at", { ascending: false });
     setKeys(data || []);
     setLoading(false);
@@ -63,23 +54,16 @@ const NotaryApiKeys = () => {
     if (!user || !newKeyName.trim()) return;
     setCreating(true);
     try {
-      const rawKey = generateApiKey();
-      const keyHash = await hashSHA256(rawKey);
-
-      const { error } = await supabase.from("notary_api_keys").insert({
-        user_id: user.id,
-        api_key_hash: keyHash,
-        name: newKeyName.trim(),
-        tier: "free",
-        daily_limit: 100,
+      const { data, error } = await supabase.functions.invoke("create-api-key", {
+        body: { name: newKeyName.trim(), tier: "pro" },
       });
-
-      if (error) throw error;
-
+      if (error) throw new Error("Could not create a key right now. Please try again.");
+      if (data?.error || !data?.apiKey) throw new Error(String(data?.error || "No key was returned."));
+      const rawKey: string = data.apiKey;
       setShowNewKey(rawKey);
       setShowForm(false);
       setNewKeyName("Production");
-      toast.success("API key created — copy it now, it won't be shown again");
+      toast.success("API key created — copy it now. Any older key no longer works.");
       await fetchKeys();
     } catch (e: any) {
       toast.error(e.message || "Failed to create key");
@@ -89,8 +73,8 @@ const NotaryApiKeys = () => {
   };
 
   const handleDeleteKey = async (id: string) => {
-    const { error } = await supabase.from("notary_api_keys").delete().eq("id", id);
-    if (error) {
+    const { data, error } = await supabase.functions.invoke("api-keys", { body: { action: "revoke", id } });
+    if (error || data?.error) {
       toast.error("Failed to delete key");
       return;
     }

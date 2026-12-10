@@ -1,6 +1,6 @@
 // create-api-key — provisions free managed capacity for a verified user.
-// Existing keys are reused; usage is retained. The raw key is shown ONCE and
-// never stored (only its SHA-256 hash is kept, matching notarize's gate).
+// Every request returns a fresh copyable key: older active keys are switched
+// off and today's usage carries over. The raw key is shown ONCE and never stored (only its SHA-256 hash is kept, matching notarize's gate).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { freeKeyTier } from "../_shared/free-key-tier.ts";
 
@@ -47,7 +47,13 @@ Deno.serve(async (req) => {
       p_user_id: user.id, p_tier: selected.tier, p_key_hash: api_key_hash, p_name: name,
     });
     if (insErr) return json({ error: String(insErr.message || insErr) }, 500);
-    return json({ ...(provisioned?.existing ? { existing: true } : { apiKey: raw }), tier: selected.tier, daily_limit: selected.dailyLimit, note: provisioned?.existing ? "Your existing key remains valid. Capacity updated without resetting usage." : "Store this key now — it is shown only once." });
+    return json({
+      apiKey: raw,
+      tier: selected.tier,
+      daily_limit: selected.dailyLimit,
+      replaced: Number(provisioned?.replaced ?? 0),
+      note: "Store this key now — it is shown only once. Any older key on this account no longer works.",
+    });
   } catch (err) {
     return json({ error: String((err as Error)?.message || err) }, 500);
   }

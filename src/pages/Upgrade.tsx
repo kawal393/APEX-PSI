@@ -63,14 +63,11 @@ const Upgrade = () => {
       const { data, error } = await supabase.functions.invoke("create-api-key", { body: { name: `${chosen}-production`, tier: chosen } });
       if (error) throw new Error("Could not create a key right now. Please try again in a moment.");
       if (data?.error) throw new Error(String(data.error));
-      if (data?.apiKey) {
-        setFreshKey(data.apiKey);
-        void reportFreeApiKeyConversion();
-        await loadKeys();
-      } else if (data?.existing) {
-        setNotice("Your existing key is ready at the selected capacity. Keep using it; today’s usage is unchanged. If you lost it, revoke it below and create a replacement.");
-        await loadKeys();
-      } else { throw new Error("No key was returned. Please try again."); }
+      if (!data?.apiKey) throw new Error("No key was returned. Please try again.");
+      setFreshKey(data.apiKey);
+      if (Number(data.replaced) > 0) setNotice("Your new key is below. Older keys on this account were switched off, so use this one from now on. Today’s usage is unchanged.");
+      void reportFreeApiKeyConversion();
+      await loadKeys();
     } catch (e) {
       setErr(String((e as Error)?.message || e));
     } finally {
@@ -118,7 +115,7 @@ const Upgrade = () => {
         {notice && <p role="status" className="mb-6 border border-border p-4 text-sm">{notice}</p>}
         <div className="mb-12">
           <HostedTiers currentTier={keys[0]?.tier} onSelect={(chosen) => { void createKey(chosen); }} busy={busy !== null || loading} />
-          <p className="mt-4 text-xs text-muted-foreground">Pro and Ultra are free forever. No card or payment is required. Sign in, choose your capacity and receive a managed key. Changing capacity does not reset today’s usage.</p>
+          <p className="mt-4 text-xs text-muted-foreground">Pro and Ultra are free forever. No card or payment is required. Sign in, choose your capacity and your key appears below, ready to copy. Each new key replaces the previous one; today’s usage is never reset.</p>
         </div>
         {!loading && !signedIn && (
           <div className="mb-10 border border-border p-6 text-sm">
@@ -132,7 +129,7 @@ const Upgrade = () => {
               <div className="mb-1 flex items-center justify-between">
                 <h2 className="text-lg font-semibold">Your API keys</h2>
                 <Button size="sm" variant="heroOutline" disabled={busy !== null} onClick={() => { void createKey(); }}>
-                  {busy === "create" ? "Creating…" : "Create key"}
+                  {busy === "create" ? "Creating…" : keys.length > 0 ? "Get a new key" : "Create key"}
                 </Button>
               </div>
               <p className="mb-4 text-xs text-muted-foreground">
