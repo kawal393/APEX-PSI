@@ -8,6 +8,15 @@ const DESCRIPTION =
 
 const ENTRIES = [
   {
+    date: "11 December 2026",
+    said:
+      "The entry of 20 October 2026 on this page records, as the latest pricing measurement on the public record, that APEX PSI — Pro at $11.00 USD per month and APEX PSI — Ultra at $55.00 USD per month are each charged by exactly one live link in the served file; that APEX PSI Prover at $49.00 USD per month has a live link on the account that no page reaches; and that APEX PSI — NDIS Integrity Shield at $500.00 AUD per year is an active price with no checkout link at all. The undertaking of 6 October 2026 on this page says that when a pricing or payment statement on this page stops being true, a new dated entry says so here on the same day the change ships. Until today, no entry recorded what happened to those prices, so the newest pricing statement on this page described prices the site no longer charges.",
+    now:
+      "The pricing changed on 10 December 2026, and this entry is one day late against our own undertaking; the lateness is recorded here rather than backdated. Measured on 11 December 2026 against the served site: /pricing shows every hosted tier at $0 — Free (100 receipts per day), Pro (2,000 receipts per day) and Ultra (20,000 receipts per day) — each described as free forever, with no card and no payment, and no page fetched in the same sweep carries the $11 or $55 prices. The measurement of 20 October 2026 stands on this page as the record of what was charged on that day; it is superseded as a statement of current pricing, not edited and not deleted. Whether the four prices named on 20 October have been archived on the merchant account cannot be read from the site, and this entry does not claim it: what a visitor can be charged is set by the pages and links the site serves, and those now serve $0 at every tier.",
+    undertaking:
+      "A pricing statement on this page is a statement about the day it names. When pricing changes, the change is recorded here, dated, on the day it ships; an earlier measurement is left standing as history and is named superseded, never rewritten to make the record look continuous; and a price the site no longer serves is not left as the newest word on this page.",
+  },
+  {
     date: "6 December 2026",
     said:
       "The article-claims guard and its dry run reported a complete audit of 1,000 published articles. That was not complete: the public data API caps a response at 1,000 rows, and the library held 1,744 published articles. The first 505-finding plan therefore left 744 public rows unexamined.",

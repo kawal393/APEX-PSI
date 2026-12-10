@@ -186,6 +186,7 @@ const App = () => (
                 }
               />
               <Route path="/protocol" element={<Protocol />} />
+              <Route path="/methodology" element={<Navigate to="/protocol" replace />} />
               <Route path="/constitution" element={<Navigate to="/protocol#constitution" replace />} />
               <Route path="/ecosystem" element={<Ecosystem />} />
               <Route path="/verticals" element={<Verticals />} />

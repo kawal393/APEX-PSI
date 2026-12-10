@@ -19,14 +19,18 @@ const TermsOfService = () => (
     <section>
       <h2>2. Services</h2>
       <p>
-        We provide privacy-preserving AI compliance verification services for the EU AI Act 2026,
+        We provide AI compliance verification services for the EU AI Act 2026,
         including but not limited to:
       </p>
       <ul>
         <li><strong>SHIELD Mode</strong> — Private compliance verification using digest-only, post-quantum-signed checks</li>
         <li><strong>SWORD Mode</strong> — Public compliance verification with regulatory ledger publication</li>
-        <li><strong>JUDGE Mode</strong> — Binding compliance interpretation and legal precedent issuance</li>
       </ul>
+      <p>
+        APEX PSI records the existence and integrity of a record at a point in time. It does not
+        issue binding compliance interpretations, legal precedent, or any determination that a
+        record's contents are true, and no service on this site does so.
+      </p>
     </section>
 
     <section>
@@ -50,11 +54,10 @@ const TermsOfService = () => (
     <section>
       <h2>5. Fees and Payment</h2>
       <ul>
-        <li>Pricing is as displayed on our website at the time of purchase</li>
-        <li>All fees are in USD unless otherwise stated</li>
-        <li>Enterprise pricing is subject to individual negotiation</li>
-        <li>Refunds are handled in accordance with Australian Consumer Law</li>
-        <li>We reserve the right to modify pricing with 30 days' written notice</li>
+        <li>APEX PSI is free at every tier: Free (100 receipts per day), Pro (2,000 receipts per day) and Ultra (20,000 receipts per day) are each priced at $0, and verification is free forever. No card is required.</li>
+        <li>Capacity above the published tiers is arranged directly with us; it buys capacity and delivery only, never a finding, a verdict or a different verification result.</li>
+        <li>Where any amount is paid for a separate APEX-operated service, refunds are handled in accordance with Australian Consumer Law.</li>
+        <li>If pricing ever changes, the change and its effective date will be published on /pricing and on this page before it takes effect.</li>
       </ul>
     </section>
 
@@ -66,8 +69,13 @@ const TermsOfService = () => (
         You may not reproduce, distribute, or create derivative works without express written permission.
       </p>
       <p>
-        <strong>Your IP is protected:</strong> Our digest-only verification model ensures your AI model
-        weights are never disclosed, accessed, or stored by our platform during compliance verification.
+        <strong>Your IP is protected:</strong> Verification never requires your AI model weights, and
+        we do not ask for them. A sealed artefact is verified through its SHA-256 digest, so the
+        artefact itself need not be published next to its receipt. That is the entire privacy
+        property, and its limits are stated plainly: the action text screened by the compliance
+        engine is received and stored by the operator, so the operator sees it, and confidentiality
+        against the operator is not a property of this protocol. Section 6.4 of the paper on this
+        site states the same limits.
       </p>
     </section>
 

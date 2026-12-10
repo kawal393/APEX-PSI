@@ -48,7 +48,7 @@ hosted door needs a free APEX sign-in, the npm door needs no account at all.
 - /pramaan — human witness sealing
 - /api — REST API reference
 - /integrations — integration surfaces
-- /ledger — company recomputation ledger
+- /ledger — the Universal Ledger: one hundred curated records of history, science, spirituality and philosophy, sealed for existence, integrity and timestamp under a published curation rule. It is not a company ledger.
 - /partners — verified, integrated and powered-by programmes
 - /agent — AI agent run sealed as a step-by-step hash chain (sign-in)
 - /media — browser-side file fingerprint sealing with an informative C2PA-shaped hash record
