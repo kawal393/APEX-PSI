@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { HOSTED_TIERS, salesMailto } from "@/lib/commerce";
 import { Button } from "@/components/ui/button";
-import { hostedAccessPath, type ManagedTier } from "@/lib/hosted-access";
+import { hostedAccessPath, hostedSignInPath, type ManagedTier } from "@/lib/hosted-access";
+import { useAuth } from "@/contexts/AuthContext";
 
 /**
  * The hosted product ladder.
@@ -14,6 +15,7 @@ import { hostedAccessPath, type ManagedTier } from "@/lib/hosted-access";
  * purchase.
  */
 const HostedTiers = ({ currentTier, only, onSelect, busy = false }: { currentTier?: string; only?: string[]; onSelect?: (tier: ManagedTier) => void; busy?: boolean }) => {
+  const { user } = useAuth();
   return (
     <div className={`grid gap-4 md:grid-cols-2 ${only && only.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
       {HOSTED_TIERS.filter((tier) => !only || only.includes(tier.id)).map((tier) => {
@@ -55,7 +57,7 @@ const HostedTiers = ({ currentTier, only, onSelect, busy = false }: { currentTie
                     </Button>
                   ) : (
                     <Button variant="hero" asChild>
-                      <Link to={hostedAccessPath(tier.id)}>Get your free key <ArrowRight className="h-4 w-4" /></Link>
+                      <Link to={user ? hostedAccessPath(tier.id as ManagedTier) : hostedSignInPath(tier.id as ManagedTier)}>Get your free key <ArrowRight className="h-4 w-4" /></Link>
                     </Button>
                   )}
                   <p className="text-[11px] leading-snug text-muted-foreground">
