@@ -129,8 +129,7 @@ check    sha256sum public/ietf/draft-singh-psi-agent-04.txt
               </div>
               <div className="p-4">
                 <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-2">Its own fingerprint, checkable without us</p>
-                <pre className="font-mono text-[11px] leading-5 whitespace-pre-wrap break-all text-foreground/80">sha256   ce14437dd82a91deb7921287d9b862caf6c1fa5b9dd5f6a55b033ab93bc753fd
-bytes    34,484 · lines 840 · pages 15
+                <pre className="font-mono text-[11px] leading-5 whitespace-pre-wrap break-all text-foreground/80">bytes    34,484 · lines 840 · pages 15
 posted    15 November 2026, submission 172443, datatracker state "Posted"
 expires   19 May 2027
 check    sha256sum public/ietf/draft-singh-psi-agent-03.txt

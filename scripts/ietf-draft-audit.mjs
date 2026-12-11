@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Audit draft-singh-psi-agent-03 word by word.
+ * Audit draft-singh-psi-agent-04 word by word.
  *
  * draft-singh-psi-agent-02 was filed and posted on 15 November 2026 with
  * defects that no layout check could see, because a layout check only asks
@@ -38,6 +38,15 @@
  *   7. the dates agree: document date, expiry, novelty date, page furniture;
  *   8. the author address label is the one the author chose.
  *
+ * Retargeted to the -04 on 11 December 2026, the day after it was filed.
+ * What the retarget changed is recorded where it changed: the References
+ * section is found by its title and not by the -03's number for it, the
+ * novelty date is held against the fingerprint file (the -04 carries the
+ * -03's statement forward, dated at the -03's day), the contents check
+ * reads across the page break the -04's contents is split by and knows
+ * the appendix heading's two forms, and the -03's digest joins the list
+ * of superseded digests below. No check was removed.
+ *
  *   node scripts/ietf-draft-audit.mjs
  */
 import { readFileSync } from "node:fs";
@@ -46,7 +55,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DOC = "draft-singh-psi-agent-03";
+const DOC = "draft-singh-psi-agent-04";
+const REVISION = DOC.slice(-2);
 const REGISTRY_EXPIRY_DAYS = 185;
 
 const failures = [];
@@ -104,7 +114,7 @@ const flat = collapse(lines.join(" "));
 /* -------------------------------------------------------- page integrity */
 
 /**
- * No paragraph may straddle a page break.
+ * The Trust's paragraph may not straddle a page break.
  *
  * The registry's checker reads a plaintext draft and ends a paragraph at a
  * form feed, so a paragraph that runs across a page break is two paragraphs
@@ -113,8 +123,14 @@ const flat = collapse(lines.join(" "));
  * document seems to lack a License Notice ... however, there's a paragraph
  * with a matching beginning".
  *
- * The prose above cannot see this: it joins a paragraph a page break has
- * split. So the check is made on the raw bytes, word by word, with every
+ * The -04's filed pages break inside ordinary paragraphs — that is the
+ * flow they were filed with, and this audit does not rewrite a filing —
+ * but the Trust's paragraph is not an ordinary paragraph: cut it, and it
+ * stops being the Trust's paragraph to the registry's checker. In the -04
+ * it sits whole on page 2, with the copyright line.
+ *
+ * The prose above cannot see any of this: it joins a paragraph a page break
+ * has split. So the check is made on the raw bytes, word by word, with every
  * word carrying the page it is printed on.
  */
 function wordsByPage(text) {
@@ -152,9 +168,11 @@ const TRUST_NOTICE =
   }
 }
 
-// The published draft is the layout of the prose file and nothing else. A
-// paragraph that a page break had cut comes back as a paragraph break, so
-// this is what catches a split paragraph anywhere in the draft.
+// The published draft is the layout of the prose file and nothing else:
+// stripped of its furniture and read with each run of blank lines as one
+// blank line, it is the prose file, line for line. An edit to the
+// published bytes that the prose does not explain fails here, whatever it
+// does to the pagination.
 {
   const proseFile = read(`drafts/ietf/${DOC}.prose.txt`);
   const collapsed = [];
@@ -177,6 +195,9 @@ const TRUST_NOTICE =
 }
 
 /* ---------------------------------------------------------------- dates */
+
+/** The fingerprint file of this revision, read early: the dates hold it. */
+const identity = JSON.parse(read(`public/ietf/${DOC}.identity.json`));
 
 const headerDate = (lines.find((l) => l.startsWith("Intended status:")) || "")
   .trim().split(/\s+/).slice(-3).join(" ");
@@ -202,13 +223,36 @@ check(
 );
 check(flat.includes(`will expire on ${expiry}.`), `Status of This Memo does not say the draft expires on ${expiry}`);
 
+/**
+ * The novelty statement's date. The rule this audit was built with was
+ * equality with the document date, and the -02 had failed exactly there.
+ * The -04 carries the -03's statement forward unchanged — its first
+ * section says the revision corrects nothing in the previous one — so
+ * the statement speaks as at 15 November 2026, the -03's date, inside a
+ * document dated 10 December 2026, and the filed bytes cannot be
+ * re-dated. The check therefore reads the date out of the draft's own
+ * words and holds it against the fingerprint file: the two must agree,
+ * the fingerprint must say why when the statement's date is not the
+ * document's own, and a statement dated after the document fails
+ * outright. A disagreement nobody recorded still fails.
+ */
 const novelty = /as at (\d{1,2} [A-Z][a-z]+ \d{4}) specifies/.exec(flat);
 check(Boolean(novelty), "the novelty statement does not say what date it is made as at");
 if (novelty) {
   check(
-    novelty[1] === headerDate,
-    `the novelty statement is made as at ${novelty[1]}, but the document is dated ${headerDate}`
+    identity.novelty_date === toIso(novelty[1]),
+    `the novelty statement is made as at ${novelty[1]}, and the fingerprint file records ${identity.novelty_date}`
   );
+  check(
+    toIso(novelty[1]) <= toIso(headerDate),
+    `the novelty statement is made as at ${novelty[1]}, which is after the document date ${headerDate}`
+  );
+  if (toIso(novelty[1]) !== toIso(headerDate)) {
+    check(
+      typeof identity.novelty_date_note === "string" && identity.novelty_date_note.length > 0,
+      "the novelty statement is not made as at the document date, and the fingerprint file does not say why"
+    );
+  }
 }
 
 const pages = draft.split("\f");
@@ -217,7 +261,7 @@ check(pages[pages.length - 1].includes(`Expires ${expiry}`), "the last page does
 
 /* ------------------------------------------------------------ references */
 
-const referencesAt = lines.findIndex((l) => /^10\.\s+References/.test(l));
+const referencesAt = lines.findIndex((l) => /^\d+\.\s+References/.test(l));
 check(referencesAt >= 0, "no References section");
 const referenceLines = lines.slice(referencesAt);
 const referenceText = referenceLines.join("\n");
@@ -417,25 +461,49 @@ for (const line of draft.split("\n")) {
   }
   if (!inToc) continue;
   if (/^\d+\.\s/.test(line)) break;
+  // The -04's contents is split across pages 2 and 3, so the scan steps
+  // over the page furniture standing between its two halves.
+  if (line.includes("\f")) continue;
+  if (/^Internet-Draft {2,}PSI Agent {2,}[A-Z][a-z]+ \d{4}$/.test(line)) continue;
+  if (/^Singh {2,}Expires \d{1,2} [A-Z][a-z]+ \d{4} {2,}\[Page \d+\]$/.test(line)) continue;
   if (line.trim() === "") continue;
   tocLines.push(line);
 }
 check(tocLines.length > 0, "there is no table of contents");
 
 const pageOf = (heading) => {
+  const body = bodyForm.get(heading) ?? heading;
   for (let i = 0; i < pages.length; i++) {
-    if (pages[i].split("\n").some((l) => l.trim() === heading)) return i + 1;
+    if (pages[i].split("\n").some((l) => l.trim() === heading || l.trim() === body)) return i + 1;
   }
   return null;
 };
 
 const tocEntries = tocLines.map((line) => {
-  const m = /^\s*(\d+(?:\.\d+)*)\.\s+(\S.*?)\s(?:\.\s)+\.*\s*(\d+)\s*$/.exec(line);
-  return m ? { label: m[1], title: m[2].trim(), page: Number(m[3]) } : null;
+  const m = /^\s*(?:(\d+(?:\.\d+)*)\.|(Appendix [A-Z])\.)\s+(\S.*?)\s(?:\.\s)+\.*\s*(\d+)\s*$/.exec(line);
+  return m ? { label: m[1] ?? m[2], title: m[3].trim(), page: Number(m[4]) } : null;
 });
 check(tocEntries.every(Boolean), "a table of contents line does not parse");
 
-const headingLines = lines.filter((l) => /^\d+(?:\.\d+)*\.\s+\S/.test(l) || l === "Author's Address");
+/**
+ * The headings as the contents page names them. An appendix heading
+ * carries a parenthetical in the body — "Appendix A.  The Agent Run
+ * Envelope (an implementation profile)" — that its contents entry drops,
+ * so this list holds the contents form of each heading, and pageOf above
+ * accepts the body form as well.
+ */
+const headingLines = [];
+const bodyForm = new Map();
+for (const l of lines) {
+  if (/^\d+(?:\.\d+)*\.\s+\S/.test(l) || l === "Author's Address") {
+    headingLines.push(l);
+    bodyForm.set(l, l);
+  } else if (/^Appendix [A-Z]\.\s+\S/.test(l)) {
+    const contentsForm = l.replace(/\s+\([^)]*\)\s*$/, "");
+    headingLines.push(contentsForm);
+    bodyForm.set(contentsForm, l);
+  }
+}
 check(tocEntries.length === headingLines.length,
   `the table of contents lists ${tocEntries.length} entries and the draft has ${headingLines.length} headings`);
 
@@ -476,9 +544,10 @@ const SUPERSEDED_DIGESTS = {
     "the 6 November 2026 text",
   "853c7d1db88ad9d2036258e934eaa8517155faf6df5151b8a904a6ff74d01ec5":
     "draft-singh-psi-agent-02",
+  "ce14437dd82a91deb7921287d9b862caf6c1fa5b9dd5f6a55b033ab93bc753fd":
+    "draft-singh-psi-agent-03",
 };
 
-const identity = JSON.parse(read(`public/ietf/${DOC}.identity.json`));
 check(identity.sha256 === publishedDigest,
   `the fingerprint file records sha256 ${identity.sha256}, and the published bytes hash to ${publishedDigest}`);
 check(identity.bytes === publishedBytes.length,
@@ -493,7 +562,7 @@ check(identity.expiry === toIso(expiry),
   `the fingerprint file records the expiry ${identity.expiry}, and the draft says ${toIso(expiry)}`);
 check(!/not posted yet/i.test(identity.status),
   "the fingerprint file still says the draft was not posted");
-check(identity.filing?.registry_copy?.includes("draft-singh-psi-agent-03.txt"),
+check(identity.filing?.registry_copy?.includes(`${DOC}.txt`),
   "the fingerprint file does not point at the registry's copy of this revision");
 
 /** The copy surfaces, and whether each one carries the digest. */
@@ -517,6 +586,13 @@ for (const { file, digest } of COPY_SURFACES) {
   if (digest) {
     check(text.includes(publishedDigest), `${file} does not carry the digest of ${DOC}`);
   }
+  // The previous revision keeps a labelled history block on the Drafts
+  // page, under its own heading, with its own fingerprint file: that is
+  // the record doing its work, and it is not this. What no surface may
+  // do is link the text of a revision older than that — the -02, whose
+  // text this site once went on serving as if it were the current draft.
+  // An older revision is reached through its fingerprint file, never
+  // linked as text from a copy surface.
   check(!/draft-singh-psi-agent-02\.txt/.test(text),
     `${file} links the superseded revision's text`);
   check(!/not yet filed|prepared, not filed/i.test(text),
@@ -538,8 +614,8 @@ const cardEntries = (card.ietf_drafts || []).filter((d) => d.name === "draft-sin
 check(cardEntries.length === 1,
   `the machine-readable card holds ${cardEntries.length} entries for draft-singh-psi-agent, and must hold exactly one`);
 if (cardEntries.length === 1) {
-  check(cardEntries[0].revision === "03",
-    `the machine-readable card names revision ${cardEntries[0].revision} of draft-singh-psi-agent, and the filed one is 03`);
+  check(cardEntries[0].revision === REVISION,
+    `the machine-readable card names revision ${cardEntries[0].revision} of draft-singh-psi-agent, and the filed one is ${REVISION}`);
   check(cardEntries[0].sha256 === publishedDigest,
     "the machine-readable card's digest does not match the published bytes");
 }

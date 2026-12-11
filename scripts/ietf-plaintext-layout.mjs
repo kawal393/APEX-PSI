@@ -71,6 +71,30 @@ const TRUST_NOTICE =
  * published bytes. draft-singh-psi-agent-02 is filed and published: its
  * bytes are recorded, and the rules below reproduce them exactly.
  * draft-singh-psi-agent-03 carries a table of contents.
+ * draft-singh-psi-agent-04 carries one too, and one thing more: an
+ * appendix. Its heading in the body reads "Appendix A.  The Agent Run
+ * Envelope (an implementation profile)", and the table of contents names
+ * it without the parenthetical, so the layout has to know both forms of
+ * the one heading: the form the body prints and the form the contents
+ * page carries. The -04's pagination is its own as well, measured from
+ * the filed bytes: it is a flow, not this house's paragraph discipline —
+ * every page is 55 lines, the first no taller than the rest; the page
+ * fills and the break falls where the full page ends, inside a paragraph
+ * (section 1.2's second paragraph runs across pages 3 and 4), under a
+ * heading (page 1 ends on "Copyright Notice", page 7 on "4.2.  alg"),
+ * and through the table of contents, which is split across pages 2 and
+ * 3 where the -03's moves whole rather than split; the main body leaves
+ * one line blank above every footer, while the appendix — the 4 December
+ * demonstration material, rendered separately — opens on a fresh page
+ * after the Author's Address, fills its pages whole, and leaves A.1
+ * standing alone on its first page; its contents lines run to column 70,
+ * not the page's 72, no blank line follows the contents block before
+ * section 1, and the appendix entry's dot leader stops one pair short of
+ * the rule the other thirty-nine entries follow; two blank lines stand
+ * before the section 8 heading, where every other heading in the draft
+ * has one; and the footer sets the expiry in column 27 whatever its length (the -03's footer centres it, and the
+ * two rules give the same column for the -03's 19-character expiry and
+ * different ones for the -04's 20).
  *
  * Both keep the Trust's paragraph whole. The registry's checker reads a
  * plaintext draft and ends a paragraph at a page break: the -03 was first
@@ -84,6 +108,22 @@ const TRUST_NOTICE =
 const DOCS = {
   "draft-singh-psi-agent-02": { toc: false },
   "draft-singh-psi-agent-03": { toc: true },
+  "draft-singh-psi-agent-04": {
+    toc: true,
+    tocWidth: 70,
+    tocLeaderFill: 65,
+    tocTrailingBlank: false,
+    tocShorten: { "Appendix A.": 1 },
+    extraBlankBefore: ["8.  Privacy"],
+    flow: true,
+    firstPageLines: 55,
+    pageLines: 55,
+    footerLeft: 27,
+    reserve: 1,
+    appendixHeading: "Appendix A.",
+    appendixReserve: 0,
+    freshPageBefore: ["Appendix A.", "A.2.  The gate"],
+  },
 };
 
 const failures = [];
@@ -150,9 +190,9 @@ function centre(text) {
   return Math.round((PAGE_WIDTH - text.length) / 2);
 }
 
-function footer(page, expiryText) {
+function footer(page, expiryText, leftWidth = centre(expiryText)) {
   const marker = `[Page ${page}]`;
-  const left = AUTHOR.padEnd(centre(expiryText), " ");
+  const left = AUTHOR.padEnd(leftWidth, " ");
   const middle = expiryText;
   const right = " ".repeat(PAGE_WIDTH - marker.length - (left.length + middle.length)) + marker;
   const line = left + middle + right;
@@ -179,7 +219,7 @@ function splitFrontMatter(lines) {
   return { front: lines.slice(0, end), body: lines.slice(end) };
 }
 
-/** The numbered sections and the Author's Address, in document order. */
+/** The numbered sections, the appendices and the Author's Address, in document order. */
 function headings(lines) {
   const found = [];
   for (const line of lines) {
@@ -187,21 +227,51 @@ function headings(lines) {
     if (numbered) {
       const label = numbered[1];
       const title = numbered[2];
-      found.push({ label, title, full: `${label}  ${title}`, indent: label.includes(".") ? 5 : 3 });
+      found.push({ label, title, full: `${label}  ${title}`, body: line, indent: label.includes(".") ? 5 : 3 });
       continue;
     }
-    if (line === "Author's Address") found.push({ label: "", title: line, full: line, indent: 3 });
+    const appendix = /^Appendix ([A-Z])\.\s+(\S.*)$/.exec(line);
+    if (appendix) {
+      // The body heading carries a parenthetical the table of contents
+      // does not: "Appendix A.  The Agent Run Envelope (an implementation
+      // profile)" is listed as "Appendix A.  The Agent Run Envelope".
+      // Both forms are kept: the contents page is built from the short
+      // one, and the page the heading lands on is found by the long one.
+      const label = `Appendix ${appendix[1]}.`;
+      const title = appendix[2].replace(/\s+\([^)]*\)\s*$/, "");
+      found.push({ label, title, full: `${label}  ${title}`, body: line, indent: 5 });
+      continue;
+    }
+    if (line === "Author's Address") found.push({ label: "", title: line, full: line, body: line, indent: 3 });
   }
   return found;
 }
 
-/** One table-of-contents line: the title, dot leaders, then the page number. */
-function tocLine(entry, page) {
+/**
+ * One table-of-contents line: the title, dot leaders, then the page
+ * number right-aligned at the line's width. The house rule stops the
+ * leaders three columns short of the page number's field, which is the
+ * -03's measure at the page's full width of 72. The -04's lines are cut
+ * differently, at their own width of 70: their leaders fill until the
+ * last dot sits five columns before the line's end, whatever the page
+ * number's width — an entry for page 3 and an entry for page 10 end
+ * their dots in the same column. A draft whose filed leader stops short
+ * of its own rule — the -04's appendix entry stops one pair early —
+ * declares the shortfall; the rule never absorbs it.
+ */
+function tocLine(entry, page, width = PAGE_WIDTH, shorten = 0, fillTo = null) {
   const head = `${" ".repeat(entry.indent)}${entry.label ? entry.label + "  " : ""}${entry.title}`;
   const pageText = String(page);
-  const budget = PAGE_WIDTH - pageText.length;
+  const budget = width - pageText.length;
   let line = head + "  ";
-  while (line.length + 3 <= budget - 1) line += ". ";
+  if (fillTo === null) {
+    while (line.length + 3 <= budget - 1) line += ". ";
+  } else {
+    while (line.length <= fillTo) line += ". ";
+  }
+  for (let i = 0; i < shorten; i++) {
+    if (line.endsWith(". ")) line = line.slice(0, -2);
+  }
   if (line.length > budget - 1) line = line.slice(0, budget - 1);
   return line.padEnd(budget) + pageText;
 }
@@ -209,6 +279,7 @@ function tocLine(entry, page) {
 /** A line that opens a section: it must not be the last line of a page. */
 const isHeading = (line) =>
   /^\d+(?:\.\d+)*\.\s+\S/.test(line) ||
+  /^Appendix [A-Z]\.\s+\S/.test(line) ||
   ["Abstract", "Status of This Memo", "Copyright Notice", "Table of Contents", "Author's Address"].includes(line.trim());
 
 /**
@@ -219,12 +290,15 @@ const isHeading = (line) =>
  *   - The table of contents is not split across pages.
  *   - A heading is never the last line of a page.
  *
+ * The -04 is not laid out by this function at all: its filed pages follow
+ * the registry renderer's flow, which paginateFlow below reproduces.
+ *
  * A paragraph may not straddle a page break. The registry's checker ends a
  * paragraph at a form feed, so a paragraph that straddles one is two
  * paragraphs to it, and the Trust's paragraph stops being the Trust's
  * paragraph.
  */
-function paginate(front, body, expiryText, monthYear) {
+function paginate(front, body, expiryText, monthYear, rules) {
   const pages = [];
   let rest = body.slice();
   let first = true;
@@ -232,7 +306,7 @@ function paginate(front, body, expiryText, monthYear) {
   while (rest.length) {
     if (guard++ > 500) throw new Error("pagination did not terminate");
     const header = first ? front : [runningHeader(monthYear), "", ""];
-    const height = first ? FIRST_PAGE_LINES : PAGE_LINES;
+    const height = first ? (rules.firstPageLines ?? FIRST_PAGE_LINES) : PAGE_LINES;
     const capacity = height - header.length - 1;
     let take = Math.min(capacity, rest.length);
     if (take < rest.length) {
@@ -271,7 +345,7 @@ function paginate(front, body, expiryText, monthYear) {
     while (chunk.length && chunk[chunk.length - 1] === "") chunk.pop();
     const page = [...header, ...chunk];
     while (page.length < height - 1) page.push("");
-    page.push(footer(pages.length + 1, expiryText));
+    page.push(footer(pages.length + 1, expiryText, rules.footerLeft));
     pages.push(page);
     first = false;
   }
@@ -286,7 +360,7 @@ function pageOfHeadings(pages, entries) {
       const trimmed = line.trim();
       for (const entry of entries) {
         if (found.has(entry.full)) continue;
-        if (trimmed === entry.full) found.set(entry.full, page);
+        if (trimmed === entry.full || trimmed === entry.body) found.set(entry.full, page);
       }
     }
   }
@@ -393,6 +467,88 @@ function licenseNotice(raw) {
   return { ok: true };
 }
 
+/**
+ * Fill pages the way the -04's filed copy is filled: a page takes lines
+ * until it is full, and the break falls wherever the full page ends —
+ * inside a paragraph, under a heading, through the table of contents. The
+ * running head is followed by one blank line, and a blank that opens the
+ * body's next stretch stays in the flow, which is why the -04's second
+ * page opens with two blank lines (one of the head's, one the blank that
+ * follows the Copyright Notice heading) and its third with one. A chunk's
+ * trailing blanks are padding, and the padding the page needs is the same
+ * blanks, so they are stripped and re-added by the padding loop.
+ *
+ * Two measures of the filed copy ride on top of the flow. The main body
+ * leaves one line blank above the footer on every page — a reserve of
+ * one line — while the appendix, which is the 4 December demonstration
+ * material rendered separately and set after the Author's Address, fills
+ * its pages whole. And two headings open a fresh page wherever the flow
+ * reaches them: the appendix itself, and "A.2.  The gate", which leaves
+ * A.1 standing alone on the appendix's first page.
+ *
+ * A page-opening blank line is the last measure. The prose this layout is
+ * given is the filed text with its furniture stripped, and the strip
+ * leaves a blank at every page break there was — including the breaks
+ * that ran through a paragraph or a JSON block, where the source has no
+ * blank at all. The filed pages themselves say which opening blanks are
+ * real: one survives only where it separates two blocks, after the
+ * "Copyright Notice" and "4.2.  alg" headings (pages 2 and 8 open with
+ * two blank lines) and between the reference entries [I-D.psi-agent-01]
+ * and [RFC9421] (page 17). Every other break blank in the prose is the
+ * break's own artefact, and the flow drops it: the page it opens begins
+ * with the text itself, as the filed page does.
+ *
+ * One check still stands over this looseness, and it is not this
+ * function's: the Trust's License Notice and the copyright line must each
+ * sit whole on one page, and build() refuses the artifact if they do not.
+ * In the -04's flow they do, both on page 2.
+ */
+function paginateFlow(front, body, expiryText, monthYear, rules) {
+  const pages = [];
+  let rest = body.slice();
+  let first = true;
+  let guard = 0;
+  let reserve = rules.reserve ?? 0;
+  let prevText = "";
+  const freshPageBefore = rules.freshPageBefore ?? [];
+  while (rest.length) {
+    if (guard++ > 500) throw new Error("pagination did not terminate");
+    // A page-opening blank that separates two blocks — the last page ended
+    // on a heading, or a reference entry opens here — is the source's own
+    // blank and stays. Any other page-opening blank is the artefact a
+    // mid-block page break left in the stripped prose, and it goes.
+    if (!first && rest[0] === "") {
+      const opensEntry = /^\s{3}\[[^\]]+\]\s{2}\S/.test(rest[1] ?? "");
+      if (!isHeading(prevText) && !opensEntry) rest = rest.slice(1);
+      if (!rest.length) break;
+    }
+    if (rules.appendixHeading && rest[0].startsWith(rules.appendixHeading)) {
+      reserve = rules.appendixReserve ?? reserve;
+    }
+    const header = first ? front : [runningHeader(monthYear), ""];
+    const height = first ? (rules.firstPageLines ?? FIRST_PAGE_LINES) : (rules.pageLines ?? PAGE_LINES);
+    const capacity = height - header.length - 1 - reserve;
+    let take = Math.min(capacity, rest.length);
+    // A heading that opens a fresh page closes this one where it stands.
+    for (let i = 1; i < take; i++) {
+      if (freshPageBefore.some((prefix) => rest[i].startsWith(prefix))) {
+        take = i;
+        break;
+      }
+    }
+    let chunk = rest.slice(0, take);
+    rest = rest.slice(take);
+    while (chunk.length && chunk[chunk.length - 1] === "") chunk.pop();
+    if (chunk.length) prevText = chunk[chunk.length - 1];
+    const page = [...header, ...chunk];
+    while (page.length < height - 1) page.push("");
+    page.push(footer(pages.length + 1, expiryText, rules.footerLeft));
+    pages.push(page);
+    first = false;
+  }
+  return pages;
+}
+
 /** Build the pages of one draft, with the table of contents page numbers. */
 function layout(doc, lines, expiryText, monthYear, rules) {
   const { front, body } = splitFrontMatter(lines);
@@ -401,14 +557,23 @@ function layout(doc, lines, expiryText, monthYear, rules) {
   let toc = [];
   let pages = null;
   for (let round = 0; round < 6; round++) {
-    const withToc = rules.toc ? insertToc(body, toc) : body;
-    pages = paginate(front, withToc, expiryText, monthYear);
+    // A draft may carry a second blank line before a heading, as the
+    // -04's filed copy does before section 8: the strip reads it as one
+    // blank, so the layout puts the second one back where the draft
+    // declares it.
+    const spaced = rules.extraBlankBefore
+      ? body.flatMap((l) => (rules.extraBlankBefore.includes(l) ? ["", l] : [l]))
+      : body;
+    const withToc = rules.toc ? insertToc(spaced, toc, rules.tocTrailingBlank !== false) : spaced;
+    pages = rules.flow
+      ? paginateFlow(front, withToc, expiryText, monthYear, rules)
+      : paginate(front, withToc, expiryText, monthYear, rules);
     if (!rules.toc) break;
     const placed = pageOfHeadings(pages, entries);
     const next = entries.map((entry) => {
       const page = placed.get(entry.full);
       if (!page) throw new Error(`the heading "${entry.full}" is not on any page`);
-      return tocLine(entry, pages.indexOf(page) + 1);
+      return tocLine(entry, pages.indexOf(page) + 1, rules.tocWidth, rules.tocShorten?.[entry.label] ?? 0, rules.tocLeaderFill ?? null);
     });
     const same = next.length === toc.length && next.every((l, i) => l === toc[i]);
     toc = next;
@@ -418,11 +583,11 @@ function layout(doc, lines, expiryText, monthYear, rules) {
 }
 
 /** Put the table of contents between the Copyright Notice and section 1. */
-function insertToc(body, toc) {
+function insertToc(body, toc, trailingBlank = true) {
   const at = body.findIndex((l) => /^1\.\s/.test(l));
   if (at < 0) throw new Error("no section 1 heading found");
   if (!toc.length) return body;
-  const block = ["Table of Contents", "", ...toc, ""];
+  const block = trailingBlank ? ["Table of Contents", "", ...toc, ""] : ["Table of Contents", "", ...toc];
   return [...body.slice(0, at), ...block, ...body.slice(at)];
 }
 
