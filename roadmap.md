@@ -1,3 +1,9 @@
+# Bitcoin submissions (14 Dec 2026)
+- [x] Replace the December aggregate proof with c4fa5d84-4845-4900-bf45-1e55c72c46d2 (pending; independently parsed).
+- [x] Remove the defective Filmverse proof and freshly submit its commit as a0c11ee9-91e7-4d69-a836-3fba6aa70771 (pending; independently parsed).
+- [x] Submit one newest-100 batch as c008ea30-0f30-4bed-b9ac-f876c76d3a03; read seven pending rows and 1,947 distinct roots since Sep 21. Database-confirmed batch membership includes 77, but its stored OTS proof fails canonical verification, leaving zero proven covered roots.
+- [ ] Last three cron runs and current unmanaged callback targets remain unavailable: structured listing shows jobs 6 and 8 active, but cron internals reads are refused and edge logs return no records. Requires an exposed read-only schedule-history tool; no schedules changed.
+
 # Free managed key journey (10 Dec 2026)
 - [x] Connect each plan to sign-in and explicit key provisioning at the chosen capacity.
 - [x] Remove obsolete payment confirmation and subscription syncing from the access page.

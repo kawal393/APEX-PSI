@@ -11,6 +11,9 @@
 // ═══════════════════════════════════════════════════════════════════════
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "npm:zod@4";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { detachedSubmission } from "./submission.ts";
 import { isInternalCall, resolveCaller } from "../_shared/caller.ts";
 import {
   submitDigestToCalendars,
@@ -27,12 +30,6 @@ import {
   upgradeTimestamp,
 } from "../_shared/ots.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-};
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -55,9 +52,41 @@ Deno.serve(async (req) => {
     const action: string = body.action ?? new URL(req.url).searchParams.get("action") ?? "history";
 
     // Writing anchors contacts external calendars and inserts rows: internal jobs or admins only.
-    if (["anchor", "anchor-commit", "refresh"].includes(action) && !isInternalCall(req)) {
+    if (["anchor", "anchor-commit", "anchor-digest", "refresh"].includes(action) && !isInternalCall(req)) {
       const caller = await resolveCaller(req, supabase);
       if (!caller.isAdmin) return json({ error: "Anchoring is run by the scheduled job; read history or verify instead." }, 403);
+    }
+
+    // Explicit internal repair: store a fresh digest-bound proof before removing its predecessor.
+    if (action === "anchor-digest") {
+      const parsed = z.object({
+        digest: z.string().regex(/^[a-f0-9]{64}$/),
+        replace_proof_id: z.string().uuid().optional(),
+      }).safeParse(body);
+      if (!parsed.success) return json({ error: parsed.error.flatten() }, 400);
+      const { digest, replace_proof_id } = parsed.data;
+      if (replace_proof_id) {
+        const { data: old, error } = await supabase.from("ots_proofs")
+          .select("id,target_hash,status").eq("id", replace_proof_id).single();
+        if (error || !old || old.target_hash !== digest || !["pending", "submitted"].includes(old.status))
+          return json({ error: "Replacement must identify a pending proof for this exact digest" }, 400);
+      }
+      const ots = await submitDigestToCalendars(digest);
+      if (!ots.ok) return json({ error: "OpenTimestamps calendar submission failed", details: ots.error }, 502);
+      const { data: proof, error } = await supabase.from("ots_proofs").insert({
+        commit_id: `anchor:${digest.slice(0,16)}`, target_hash: digest,
+        ots_base64: detachedSubmission(digest, ots.ots_base64!),
+        calendar_url: ots.calendar_url!, status: "pending",
+      }).select("id,status,calendar_url").single();
+      if (error) throw new Error(`Failed to store .ots proof: ${error.message}`);
+      if (replace_proof_id) {
+        const { error: removeError } = await supabase.from("ots_proofs").delete()
+          .eq("id", replace_proof_id).eq("target_hash", digest).in("status", ["pending", "submitted"]);
+        if (removeError) return json({ error: removeError.message, ots_proof_id: proof.id, status: "pending" }, 500);
+      }
+      return json({ success: true, target_hash: digest, ots_proof_id: proof.id,
+        replaced_proof_id: replace_proof_id ?? null, ots_bytes: ots.ots_bytes_length,
+        calendar_url: ots.calendar_url, status: "pending" });
     }
 
     // ── ANCHOR ─────────────────────────────────────────────────────────
@@ -102,7 +131,7 @@ Deno.serve(async (req) => {
         .insert({
           commit_id: `anchor:${anchorHash.slice(0, 16)}`,
           target_hash: anchorHash,
-          ots_base64: ots.ots_base64!,
+          ots_base64: detachedSubmission(anchorHash, ots.ots_base64!),
           calendar_url: ots.calendar_url!,
           status: "pending",
         })
@@ -115,7 +144,7 @@ Deno.serve(async (req) => {
         .insert({
           anchor_hash: anchorHash,
           entries_count: entries.length,
-          merkle_roots: merkleRoots.slice(0, 20),
+          merkle_roots: merkleRoots,
           chain: "bitcoin",
           status: "pending",
         })
@@ -126,6 +155,7 @@ Deno.serve(async (req) => {
       return json({
         success: true,
         anchor: anchorRow,
+        target_hash: anchorHash,
         ots_proof_id: proofRow.id,
         ots_bytes: ots.ots_bytes_length,
         calendar_url: ots.calendar_url,
@@ -175,7 +205,7 @@ Deno.serve(async (req) => {
         .insert({
           commit_id: entry.commit_id,
           target_hash: target,
-          ots_base64: ots.ots_base64!,
+          ots_base64: detachedSubmission(target, ots.ots_base64!),
           calendar_url: ots.calendar_url!,
           status: "pending",
         })
@@ -382,7 +412,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    return json({ error: "Unknown action. Use anchor | refresh | history | verify" }, 400);
+    return json({ error: "Unknown action. Use anchor | anchor-digest | anchor-commit | refresh | history | verify" }, 400);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[blockchain-anchor]", msg);
