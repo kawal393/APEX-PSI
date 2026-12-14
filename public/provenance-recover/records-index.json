@@ -1,0 +1,116 @@
+{
+  "7a357fadab42c396304948139ac0d432d5db068fec87d5567d9e36c933495e8a": {
+    "asset_content_sha256": "7a357fadab42c396304948139ac0d432d5db068fec87d5567d9e36c933495e8a",
+    "manifest": {
+      "prl_manifest_version": 1,
+      "shape": "c2pa-shaped (declared); not a C2PA-signed claim",
+      "claim_generator": "APEX PSI Provenance Recovery Ledger v1",
+      "assertions": [
+        {
+          "label": "prl.asset_binding",
+          "data": {
+            "asset_content_sha256": "7a357fadab42c396304948139ac0d432d5db068fec87d5567d9e36c933495e8a",
+            "hash_algorithm": "SHA-256"
+          }
+        },
+        {
+          "label": "prl.declared_context",
+          "data": {
+            "creator": "ROCKYFILMS888 PTY LTD (APEX PSI)",
+            "source": "Empire's own seal media, apex-seal-v2.png (held in workspace since 28 Nov 2026)",
+            "asset_description": "APEX seal artwork, PNG"
+          }
+        },
+        {
+          "label": "prl.proof_statement",
+          "data": "This manifest records a declaration. Its seal proves the manifest bytes existed in this state at or before the sealed time. It does not prove the declaration is true."
+        }
+      ]
+    },
+    "manifest_sha256": "66f2351e536ea33edbf99ec475e8b98ffe70f6ad59adc96f535962ba7be02c27",
+    "declared_context": {
+      "creator": "ROCKYFILMS888 PTY LTD (APEX PSI)",
+      "source": "Empire's own seal media, apex-seal-v2.png (held in workspace since 28 Nov 2026)",
+      "asset_description": "APEX seal artwork, PNG"
+    },
+    "issued_at": "2026-12-14T03:18:10.893Z",
+    "psi_receipt_id": "APEX-NTR-A3AEAAA37AEEB63C",
+    "proof_statement": "This record proves the manifest bytes existed in exactly this state, bound to exactly these content bytes, under the declared context, at or before the sealed time, sealed by the APEX PSI ledger key holder. It does not prove the declared context is true."
+  },
+  "c6bb6e65870bf1fa364630a9a046996171f60288f26ba53229add7c6ae04ebc8": {
+    "asset_content_sha256": "c6bb6e65870bf1fa364630a9a046996171f60288f26ba53229add7c6ae04ebc8",
+    "manifest": {
+      "prl_manifest_version": 1,
+      "shape": "c2pa-shaped (declared); not a C2PA-signed claim",
+      "claim_generator": "APEX PSI Provenance Recovery Ledger v1",
+      "assertions": [
+        {
+          "label": "prl.asset_binding",
+          "data": {
+            "asset_content_sha256": "c6bb6e65870bf1fa364630a9a046996171f60288f26ba53229add7c6ae04ebc8",
+            "hash_algorithm": "SHA-256"
+          }
+        },
+        {
+          "label": "prl.declared_context",
+          "data": {
+            "creator": "ROCKYFILMS888 PTY LTD (APEX PSI)",
+            "source": "EU Section 1 evidence pack build — the site's real og-image.png",
+            "asset_description": "ai-governance-standard.com Open Graph image, PNG"
+          }
+        },
+        {
+          "label": "prl.proof_statement",
+          "data": "This manifest records a declaration. Its seal proves the manifest bytes existed in this state at or before the sealed time. It does not prove the declaration is true."
+        }
+      ]
+    },
+    "manifest_sha256": "cbcdfe29015a6b681a2bd72d25eafcd8e0f8ae36f740b74bbad52cbbbd98e6f5",
+    "declared_context": {
+      "creator": "ROCKYFILMS888 PTY LTD (APEX PSI)",
+      "source": "EU Section 1 evidence pack build — the site's real og-image.png",
+      "asset_description": "ai-governance-standard.com Open Graph image, PNG"
+    },
+    "issued_at": "2026-12-14T03:18:15.994Z",
+    "psi_receipt_id": "APEX-NTR-5D0D323FAE2ADEB7",
+    "proof_statement": "This record proves the manifest bytes existed in exactly this state, bound to exactly these content bytes, under the declared context, at or before the sealed time, sealed by the APEX PSI ledger key holder. It does not prove the declared context is true."
+  },
+  "83465f052f68dcd5f374f9744f8866fda8501c42aedc3030ff1a7769cb0b99ea": {
+    "asset_content_sha256": "83465f052f68dcd5f374f9744f8866fda8501c42aedc3030ff1a7769cb0b99ea",
+    "manifest": {
+      "prl_manifest_version": 1,
+      "shape": "c2pa-shaped (declared); not a C2PA-signed claim",
+      "claim_generator": "APEX PSI Provenance Recovery Ledger v1",
+      "assertions": [
+        {
+          "label": "prl.asset_binding",
+          "data": {
+            "asset_content_sha256": "83465f052f68dcd5f374f9744f8866fda8501c42aedc3030ff1a7769cb0b99ea",
+            "hash_algorithm": "SHA-256"
+          }
+        },
+        {
+          "label": "prl.declared_context",
+          "data": {
+            "creator": "Kawaljeet Singh",
+            "source": "Sovereign Filmverse Likeness Registry, Entry 1 record (FV-REG-0001, sealed 9 Dec 2026, receipt APEX-NTR-279F6937AAC84653)",
+            "asset_description": "Filmverse Likeness Registry Entry 1 canonical record, JSON"
+          }
+        },
+        {
+          "label": "prl.proof_statement",
+          "data": "This manifest records a declaration. Its seal proves the manifest bytes existed in this state at or before the sealed time. It does not prove the declaration is true."
+        }
+      ]
+    },
+    "manifest_sha256": "adfeaf7b44ab1caf684f227b0d395c5d80748ebf8975ba77534d4bad7d8116e9",
+    "declared_context": {
+      "creator": "Kawaljeet Singh",
+      "source": "Sovereign Filmverse Likeness Registry, Entry 1 record (FV-REG-0001, sealed 9 Dec 2026, receipt APEX-NTR-279F6937AAC84653)",
+      "asset_description": "Filmverse Likeness Registry Entry 1 canonical record, JSON"
+    },
+    "issued_at": "2026-12-14T03:18:21.822Z",
+    "psi_receipt_id": "APEX-NTR-49FE7636CC68143A",
+    "proof_statement": "This record proves the manifest bytes existed in exactly this state, bound to exactly these content bytes, under the declared context, at or before the sealed time, sealed by the APEX PSI ledger key holder. It does not prove the declared context is true."
+  }
+}

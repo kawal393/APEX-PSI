@@ -1,0 +1,178 @@
+{
+  "ledger": "California + Colorado ADMT Commencement Ledger",
+  "layer": "sovereign-ai.services - free public verification layer",
+  "baseline": "Pre-commencement capture, 14 December 2026 (commencement: 1 January 2027)",
+  "entries": [
+    {
+      "company": "Walmart Inc.",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:16:51.785633+00:00",
+      "source_url": "https://corporate.walmart.com/privacy-security/walmart-privacy-notice",
+      "content_sha256": "a2ac55b6cc33405ab70a8de4956f217247efb00b23e63a6f1b048b54a4106d31",
+      "seal_id": "APEX-PSI-B3FDD1C3FEEC3417",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-B3FDD1C3FEEC3417)"
+    },
+    {
+      "company": "Target Corporation",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:16:55.748232+00:00",
+      "source_url": "https://www.target.com/c/target-privacy-policy/-/N-4sr7p",
+      "content_sha256": "991fb5842ab56b83b5c41441c14bcfc8c75415e0f6f7962f77e5cf5890fe31a9",
+      "seal_id": "APEX-PSI-DEC5FED030AED241",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-DEC5FED030AED241)"
+    },
+    {
+      "company": "Alphabet Inc. (Google)",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:05.471816+00:00",
+      "source_url": "https://policies.google.com/privacy",
+      "content_sha256": "0ca946f1947de5d3b3b2224884b48057f43771ecb6313d6a2360608abef96466",
+      "seal_id": "APEX-PSI-BA359102F0DA34E8",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-BA359102F0DA34E8)"
+    },
+    {
+      "company": "Apple Inc.",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:07.640451+00:00",
+      "source_url": "https://www.apple.com/legal/privacy/en-ww/",
+      "content_sha256": "f78e543ee02d8113435919345a704d35e9c9ca8e84f75a98f786974e2b2d7f3e",
+      "seal_id": "APEX-PSI-7E927B154F8F17CC",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-7E927B154F8F17CC)"
+    },
+    {
+      "company": "Microsoft Corporation",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:09.568120+00:00",
+      "source_url": "https://www.microsoft.com/en-us/privacystatement/privacystatement",
+      "content_sha256": "7b659b8ab01bf6fb91297058536ca0290a27207f53ca4d7a04835af1eb910a7a",
+      "seal_id": "APEX-PSI-9C707E1F9BDE82CD",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-9C707E1F9BDE82CD)"
+    },
+    {
+      "company": "Bank of America",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:21.776491+00:00",
+      "source_url": "https://www.bankofamerica.com/security-center/privacy-overview/",
+      "content_sha256": "4c4950f54440432bc37180540cd086d6eea81352d10066a6795de2d13ec94ed6",
+      "seal_id": "APEX-PSI-638E67EA2FA152A0",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-638E67EA2FA152A0)"
+    },
+    {
+      "company": "Wells Fargo",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:25.550319+00:00",
+      "source_url": "https://www.wellsfargo.com/privacy-security/",
+      "content_sha256": "be0c75b746b83574273e9b2a95be0a82544105a134a32888738f0529d987f57c",
+      "seal_id": "APEX-PSI-A58759093595E2BC",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-A58759093595E2BC)"
+    },
+    {
+      "company": "Verizon Communications",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:31.409518+00:00",
+      "source_url": "https://www.verizon.com/about/privacy/full-privacy-policy",
+      "content_sha256": "5cc0af7f0c844feb440eaf65da6751f76e4e2a922236a768dab2b67068e1d42e",
+      "seal_id": "APEX-PSI-B8E4E8AAA5B4391F",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-B8E4E8AAA5B4391F)"
+    },
+    {
+      "company": "Comcast Corporation",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:33.681397+00:00",
+      "source_url": "https://www.xfinity.com/privacy/policy",
+      "content_sha256": "74f6c7b0a5c38e153ff79837de9a61f1e90cc6cd11171dd22a0914946e6296b2",
+      "seal_id": "APEX-PSI-ACC686B66923B588",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-ACC686B66923B588)"
+    },
+    {
+      "company": "The Walt Disney Company",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:36.848860+00:00",
+      "source_url": "https://privacy.thewaltdisneycompany.com/en/current-privacy-policy/",
+      "content_sha256": "b3bc719666c0daae1a090da7573afc226a487b2dc3e61e6f390a1f4cfc890166",
+      "seal_id": "APEX-PSI-043E80A208CBE0DE",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-043E80A208CBE0DE)"
+    },
+    {
+      "company": "Airbnb Inc.",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:43.221660+00:00",
+      "source_url": "https://www.airbnb.com/terms/privacy_policy",
+      "content_sha256": "35af5c82a0665a91b664e1f8cf1079cbd939d7ebf4ce3c985bb422c512e541e7",
+      "seal_id": "APEX-PSI-D66EC00627032D66",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-D66EC00627032D66)"
+    },
+    {
+      "company": "State Farm",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:46.576087+00:00",
+      "source_url": "https://www.statefarm.com/privacy-security/privacy",
+      "content_sha256": "450797221af8d19a4b8b24f1ed591422e39e5b809309b24af5711d6e02ba7b49",
+      "seal_id": "APEX-PSI-D32B20B0F350A7D3",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-D32B20B0F350A7D3)"
+    },
+    {
+      "company": "Progressive Corporation",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:50.359714+00:00",
+      "source_url": "https://www.progressive.com/privacy/",
+      "content_sha256": "696581074bddc857b5f9b2122660542bc1528755bf851789e1fb9656242b6bdb",
+      "seal_id": "APEX-PSI-B397E81770CB243C",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-B397E81770CB243C)"
+    },
+    {
+      "company": "Kaiser Permanente",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:52.700152+00:00",
+      "source_url": "https://healthy.kaiserpermanente.org/privacy",
+      "content_sha256": "41448b1fd11985e41b6f3682f546e51a214772a7cdaa7ec0a9e8e6694e8d6474",
+      "seal_id": "APEX-PSI-556DA20804A15177",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-556DA20804A15177)"
+    },
+    {
+      "company": "Home Depot Inc.",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:17:59.359450+00:00",
+      "source_url": "https://www.homedepot.com/privacy/privacy-and-security-statement",
+      "content_sha256": "753588cbe5f1f10f9a8ed6914465c6173359093fa941a6c3d5a0edd5aeb5d05e",
+      "seal_id": "APEX-PSI-BA05B848EFEB81E6",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-BA05B848EFEB81E6)"
+    },
+    {
+      "company": "Meta Platforms Inc.",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:20:39.462468+00:00",
+      "source_url": "https://privacycenter.instagram.com/policy",
+      "content_sha256": "e508e43f531f9d45beaa2a47c913bfd84a058003722df0019ea3b7e8352d3395",
+      "seal_id": "APEX-PSI-DD21FFC5B83AC842",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-DD21FFC5B83AC842)"
+    },
+    {
+      "company": "JPMorgan Chase & Co.",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:20:40.677344+00:00",
+      "source_url": "https://www.chase.com/digital/resources/privacy-security/privacy/online-privacy-policy",
+      "content_sha256": "6081c798d0df2c86f5b38bcdfdc4b04cde7b4518288296b1ad07d60e2fe57998",
+      "seal_id": "APEX-PSI-88429092220A89B8",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-88429092220A89B8)"
+    },
+    {
+      "company": "Netflix Inc.",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:20:49.301473+00:00",
+      "source_url": "https://www.netflix.com/privacy",
+      "content_sha256": "645ba6928ffd7e7054924d7f3c17f4d5d5a2703ee3cde6c60ddbf1bccfa522ff",
+      "seal_id": "APEX-PSI-1C7236D82E50A41E",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-1C7236D82E50A41E)"
+    },
+    {
+      "company": "Costco Wholesale",
+      "acts": "California ADMT (CCPA Art. 11) + Colorado SB 26-189",
+      "captured_at": "2026-12-14T03:20:59.738280+00:00",
+      "source_url": "https://www.costco.com/privacy-policy.html",
+      "content_sha256": "962bb9b9e28f38fdb808c0d585867334c7330a22c9180a081a6196ed7c34fb12",
+      "seal_id": "APEX-PSI-3B25E61543C09C79",
+      "verify": "https://ai-governance-standard.com/verify (receipt APEX-PSI-3B25E61543C09C79)"
+    }
+  ]
+}

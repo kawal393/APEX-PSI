@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenance Recovery — APEX PSI</title>
+<!--
+  STAGING ONLY — not published. Drop-in target beside the Sovereign
+  Filmverse Likeness Registry surface. Publish press is Master's.
+
+  How it works: the visitor drops a file. The browser computes the
+  file's content SHA-256 (any PRL provenance segment is removed first,
+  exactly as src/prl.py strip_provenance does), looks the hash up in
+  records-index.json (exported from the off-file store by
+  src/export_index.py), and if a sealed recovery record exists, shows
+  the ORIGINAL manifest and links the APEX PSI receipt, which anyone
+  can re-check at the public verify door. Nothing is uploaded: the
+  file never leaves the visitor's device; only its hash is computed
+  locally and compared against the published index.
+-->
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 44rem; padding: 0 1rem; line-height: 1.5; }
+  #drop { border: 2px dashed #888; border-radius: 8px; padding: 2rem; text-align: center; }
+  pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 6px; }
+  .found { border-left: 4px solid #1a7f37; padding-left: 1rem; }
+  .notfound { border-left: 4px solid #b42318; padding-left: 1rem; }
+  small { color: #555; }
+</style>
+</head>
+<body>
+<h1>Provenance Recovery</h1>
+<p>Platforms strip embedded provenance (C2PA manifests) on upload and re-encode.
+This ledger keeps the provenance record <strong>off the file</strong>, sealed in the
+APEX PSI public ledger. Drop a file — stripped or not — and if its provenance was
+sealed here, the original manifest comes back.</p>
+
+<div id="drop">Drop a file here, or <input type="file" id="pick"> </div>
+<div id="out"></div>
+
+<p><small>A recovery record proves the manifest bytes existed in exactly this state,
+bound to exactly these content bytes, under the declared context, at or before the
+sealed time, sealed by the APEX PSI ledger key holder. It does not prove the declared
+context is true. APEX PSI is Proof of Stateful Integrity — not proof of truth.
+Your file is hashed locally in your browser and never uploaded.</small></p>
+
+<script>
+const BEGIN = "\n%%PRL-PROVENANCE-SEGMENT-V1%%\n";
+const END = "\n%%END-PRL-PROVENANCE-SEGMENT%%\n";
+const VERIFY = "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/psi-api/v1/verify/";
+
+function stripProvenance(bytes) {
+  const dec = new TextDecoder("latin1");
+  const enc = new TextEncoder();
+  const s = dec.decode(bytes);
+  const i = s.indexOf(BEGIN);
+  if (i === -1) return bytes;
+  const j = s.indexOf(END, i);
+  if (j === -1) return bytes;
+  // segment payload is base64 (ASCII), so latin1 round-trip is byte-exact for it;
+  // content outside the segment is preserved by index arithmetic on the string.
+  const stripped = s.slice(0, i) + s.slice(j + END.length);
+  const out = new Uint8Array(stripped.length);
+  for (let k = 0; k < stripped.length; k++) out[k] = stripped.charCodeAt(k) & 0xff;
+  return out;
+}
+
+async function sha256Hex(bytes) {
+  const h = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function handle(file) {
+  const out = document.getElementById("out");
+  out.innerHTML = "<p>Hashing…</p>";
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const hash = await sha256Hex(stripProvenance(buf));
+  const index = await (await fetch("records-index.json")).json();
+  const rec = index[hash];
+  if (!rec) {
+    out.innerHTML = `<div class="notfound"><h2>No sealed provenance record</h2>
+      <p>No recovery record exists for content hash <code>${hash}</code>.
+      These bytes were never sealed here, or they differ from the sealed bytes.</p></div>`;
+    return;
+  }
+  out.innerHTML = `<div class="found"><h2>Provenance recovered</h2>
+    <p>Content hash: <code>${hash}</code><br>
+    Sealed at: ${rec.issued_at}<br>
+    APEX PSI receipt: <a href="${VERIFY + rec.psi_receipt_id}" target="_blank" rel="noopener">${rec.psi_receipt_id}</a>
+    — re-check it free at <a href="https://ai-governance-standard.com/verify" target="_blank" rel="noopener">ai-governance-standard.com/verify</a>.</p>
+    <h3>Original manifest</h3><pre>${JSON.stringify(rec.manifest, null, 2)}</pre>
+    <p><small>${rec.proof_statement}</small></p></div>`;
+}
+
+const drop = document.getElementById("drop");
+drop.addEventListener("dragover", e => e.preventDefault());
+drop.addEventListener("drop", e => { e.preventDefault(); handle(e.dataTransfer.files[0]); });
+document.getElementById("pick").addEventListener("change", e => handle(e.target.files[0]));
+</script>
+</body>
+</html>
