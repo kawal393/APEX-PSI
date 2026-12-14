@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <title>Provenance Recovery — APEX PSI</title>
 <!--
   STAGING ONLY — not published. Drop-in target beside the Sovereign
@@ -19,15 +23,116 @@
   locally and compared against the published index.
 -->
 <style>
-  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 44rem; padding: 0 1rem; line-height: 1.5; }
-  #drop { border: 2px dashed #888; border-radius: 8px; padding: 2rem; text-align: center; }
-  pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 6px; }
-  .found { border-left: 4px solid #1a7f37; padding-left: 1rem; }
-  .notfound { border-left: 4px solid #b42318; padding-left: 1rem; }
-  small { color: #555; }
+  :root {
+    --background: 240 15% 4%; --foreground: 210 15% 90%;
+    --card: 240 12% 8%; --muted: 240 8% 12%; --muted-foreground: 210 10% 55%;
+    --primary: 41 52% 48%; --border: 240 8% 14%; --gold: 41 52% 48%;
+    --compliant: 142 76% 36%; --destructive: 0 84% 60%; --warning: 38 92% 50%;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: hsl(var(--background)); color: hsl(var(--foreground));
+    font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  a { color: hsl(var(--gold)); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace; }
+  .gold-grad { background-image: linear-gradient(135deg, hsl(41,52%,48%), hsl(38,50%,56%), hsl(41,52%,48%));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .chrome-grad { background-image: linear-gradient(180deg, hsl(220,15%,80%), hsl(220,10%,55%), hsl(220,15%,80%));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* Header — static replica of src/components/Navbar.tsx */
+  .site-nav { position: sticky; top: 0; z-index: 50; width: 100%;
+    border-bottom: 1px solid hsl(var(--border) / 0.5); background: hsl(var(--background) / 0.95);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .nav-inner { max-width: 80rem; margin: 0 auto; padding: 0 1rem; height: 4rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+  .brand { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+  .brand:hover { text-decoration: none; }
+  .brand img { height: 2rem; width: 2rem; object-fit: contain;
+    filter: drop-shadow(0 0 10px hsl(43 85% 52% / 0.5)) drop-shadow(0 0 30px hsl(35 80% 45% / 0.2)); }
+  .brand-name { display: block; font-size: 0.875rem; font-weight: 900; letter-spacing: -0.025em; line-height: 1; }
+  .brand-sub { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 8px;
+    text-transform: uppercase; letter-spacing: 0.18em; color: hsl(var(--muted-foreground)); margin-top: 2px; }
+  .nav-links { display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a { padding: 0.375rem; font-size: 11px; color: hsl(var(--muted-foreground));
+    border-radius: 0.375rem; white-space: nowrap; }
+  .nav-links a:hover { color: hsl(var(--primary)); background: hsl(var(--muted) / 0.5); text-decoration: none; }
+  /* Page body */
+  .page { max-width: 80rem; margin: 0 auto; padding: 4rem 1rem 6rem; }
+  .page-narrow { max-width: 48rem; }
+  .page h1 { font-size: clamp(1.875rem, 4vw, 3rem); font-weight: 900; line-height: 1.1; margin: 0 0 1rem; }
+  .page p { color: hsl(var(--muted-foreground)); max-width: 48rem; }
+  .page p strong, .page h2, .page h3 { color: hsl(var(--foreground)); }
+  /* Footer — static replica of src/components/Footer.tsx */
+  .site-footer { border-top: 1px solid hsl(var(--border)); padding: 3rem 1rem; }
+  .footer-inner { max-width: 72rem; margin: 0 auto; }
+  .footer-disclaimer { border: 1px solid hsl(var(--border)); background: hsl(var(--card) / 0.4);
+    border-radius: 0.5rem; padding: 1rem; margin-bottom: 2rem; }
+  .footer-disclaimer p { font-size: 0.75rem; color: hsl(var(--muted-foreground)); line-height: 1.625; margin: 0; }
+  .footer-disclaimer strong { color: hsl(var(--foreground)); font-weight: 600; }
+  .footer-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; margin-bottom: 2rem; }
+  @media (min-width: 768px) { .footer-grid { grid-template-columns: 2fr 1fr 1fr; } }
+  .footer-brand { display: flex; align-items: center; gap: 0.625rem; margin-bottom: 0.75rem; }
+  .footer-brand img { height: 2rem; width: 2rem; object-fit: contain; }
+  .footer-brand h3 { font-size: 1.125rem; font-weight: 700; margin: 0; }
+  .footer-brand .brand-sub { display: inline; font-size: 9px; margin: 0 0 0 0.25rem; }
+  .site-footer p.desc { color: hsl(var(--muted-foreground)); font-size: 0.875rem; line-height: 1.625; max-width: 24rem; margin: 0 0 1rem; }
+  .footer-meta { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+  .footer-meta p { margin: 0 0 0.25rem; }
+  .footer-meta .fg { color: hsl(var(--foreground) / 0.8); }
+  .site-footer h4 { font-size: 0.875rem; font-weight: 600; color: hsl(var(--foreground)); margin: 0 0 0.75rem; }
+  .site-footer ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+  .site-footer ul li { margin-bottom: 0.5rem; font-size: 0.875rem; }
+  .site-footer ul a { color: hsl(var(--muted-foreground)); }
+  .site-footer ul a:hover { color: hsl(var(--gold)); text-decoration: none; }
+  .footer-bottom { border-top: 1px solid hsl(var(--border)); padding-top: 2rem; }
+  .footer-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 0.5rem 1rem; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    color: hsl(var(--muted-foreground)); margin-bottom: 1rem; text-align: center; }
+  .footer-strip a { color: hsl(var(--muted-foreground)); }
+  .footer-strip a:hover { color: hsl(var(--gold)); text-decoration: none; }
+  .footer-strip .sep { color: hsl(var(--border)); }
+  .footer-note { font-size: 10px; line-height: 1.625; color: hsl(var(--muted-foreground) / 0.8);
+    text-align: center; max-width: 48rem; margin: 0 auto 0.5rem; }
+  .footer-copy { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;
+    font-size: 0.75rem; color: hsl(var(--muted-foreground)); margin: 1rem 0; }
+  .footer-copy p { margin: 0; }
+  .footer-operator { border-top: 1px solid hsl(var(--border)); padding-top: 1rem; }
+
+  #drop { border: 2px dashed hsl(var(--border)); background: hsl(var(--card) / 0.4);
+    border-radius: 8px; padding: 2rem; text-align: center; color: hsl(var(--muted-foreground)); margin: 1.5rem 0; }
+  #drop input { color: hsl(var(--foreground)); }
+  pre { background: hsl(var(--card)); color: hsl(var(--foreground)); padding: 1rem;
+    overflow-x: auto; border-radius: 6px; border: 1px solid hsl(var(--border)); font-size: 0.8rem; }
+  .found { border-left: 4px solid hsl(var(--compliant)); padding-left: 1rem; }
+  .notfound { border-left: 4px solid hsl(var(--destructive)); padding-left: 1rem; }
+  .page small { color: hsl(var(--muted-foreground)); }
 </style>
 </head>
 <body>
+<header class="site-nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <img src="/apex-logo-512.png" alt="APEX company logo">
+      <span>
+        <span class="brand-name"><span class="gold-grad">APEX</span> <span class="chrome-grad">PSI</span></span>
+        <span class="brand-sub">Universal Verification Protocol</span>
+      </span>
+    </a>
+    <nav class="nav-links">
+      <a href="/verify">Verify</a>
+      <a href="/seal">Get a Receipt</a>
+      <a href="/mandate">Authorize</a>
+      <a href="/commence">Commence</a>
+      <a href="/firebreak">Firebreak</a>
+      <a href="/protocol">The Standard</a>
+      <a href="/drafts">IETF Drafts</a>
+      <a href="/pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+<main class="page page-narrow">
 <h1>Provenance Recovery</h1>
 <p>Platforms strip embedded provenance (C2PA manifests) on upload and re-encode.
 This ledger keeps the provenance record <strong>off the file</strong>, sealed in the
@@ -42,7 +147,114 @@ bound to exactly these content bytes, under the declared context, at or before t
 sealed time, sealed by the APEX PSI ledger key holder. It does not prove the declared
 context is true. APEX PSI is Proof of Stateful Integrity — not proof of truth.
 Your file is hashed locally in your browser and never uploaded.</small></p>
-
+</main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-disclaimer">
+      <p><strong>Disclaimer:</strong> Apex Intelligence Empire provides technical tools to assist with AI compliance. We are not a law firm and do not provide legal advice. Our tools and documentation are designed to support regulatory compliance efforts — consult qualified legal counsel for legal matters specific to your jurisdiction.</p>
+    </div>
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="/apex-logo-512.png" alt="APEX">
+          <h3><span class="gold-grad">APEX</span> <span class="chrome-grad">PSI</span></h3>
+          <span class="brand-sub">Universal Verification Protocol</span>
+        </div>
+        <p class="desc">Universal Verification Protocol — open, neutral, append-only evidence receipts for AI records: a seal proves a record existed at a time, never that its contents are true. Verification free forever (MIT). By APEX Infrastructure.</p>
+        <div class="footer-meta">
+          <p>A division of <span class="fg">APEX INTELLIGENCE EMPIRE</span></p>
+          <p>ABN: 71 672 237 795 &nbsp;|&nbsp; ACN: 672 237 795</p>
+          <p>Registered in Victoria, Australia</p>
+        </div>
+      </div>
+      <div>
+        <h4>Navigation</h4>
+        <ul>
+            <li><a href="/eu-ai-act">EU AI Act Compliance</a></li>
+            <li><a href="/inband">In-Band Metadata &amp; Watermark</a></li>
+            <li><a href="/robustness">Robustness Benchmark</a></li>
+            <li><a href="/eu-code">EU Code Section 1 Mapping</a></li>
+            <li><a href="/protocol">PSI Protocol</a></li>
+            <li><a href="/engine">Engine — verification portal</a></li>
+            <li><a href="/corrections">Corrections</a></li>
+            <li><a href="/licensing">Commercial Framework</a></li>
+            <li><a href="/verify">Verify Hash</a></li>
+            <li><a href="/verify-any">The Referee — cross-standard verification</a></li>
+            <li><a href="/impact">Living Impact Wall — the world speaks, the ledger remembers</a></li>
+            <li><a href="/timeline">The Timeline — every claim dated, anchored, checkable</a></li>
+            <li><a href="/hello-psi">Hello PSI — prove it in 60 seconds</a></li>
+            <li><a href="/enforcement-watch">Enforcement Watch</a></li>
+            <li><a href="/sealed-memory">Sealed Memory</a></li>
+            <li><a href="/regulations">Regulation Map</a></li>
+            <li><a href="/landscape">Standards Landscape</a></li>
+            <li><a href="/assess">Free Score</a></li>
+            <li><a href="/badge">Trust Badge</a></li>
+            <li><a href="/architecture">Architecture</a></li>
+            <li><a href="/integrations">Integrations</a></li>
+            <li><a href="/partners">Operators &amp; partners</a></li>
+            <li><a href="/conformance">Conformance suite — run it yourself</a></li>
+            <li><a href="/partner">Operator reference</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Connect</h4>
+        <ul>
+            <li><a href="mailto:business@apex-infrastructure.com">business@apex-infrastructure.com</a></li>
+            <li><a href="https://apex-infrastructure.com" target="_blank" rel="noopener noreferrer">apex-infrastructure.com</a></li>
+            <li><a href="https://github.com/kawal393/APEX-PSI" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+        <h4>Legal</h4>
+        <ul>
+            <li><a href="/pledge">Patent Pledge</a></li>
+            <li><a href="/seal">Seal Any File</a></li>
+            <li><a href="/api">Unified API</a></li>
+            <li><a href="/mcp">MCP Server</a></li>
+            <li><a href="/challenge">Public Review Programme</a></li>
+            <li><a href="/privacy">Privacy Policy</a></li>
+            <li><a href="/terms">Terms of Service</a></li>
+            <li><a href="/cookies">Cookie Policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-strip">
+        <a href="/connect">MCP-native</a><span class="sep">·</span>
+        <a href="/llms.txt">llms.txt indexed</a><span class="sep">·</span>
+        <a href="/stream">Bitcoin timestamping (OpenTimestamps)</a><span class="sep">·</span>
+        <a href="/quantum">Post-quantum (NIST FIPS 204)</a><span class="sep">·</span>
+        <a href="/verify">Verifier v1.7.0 — TS/Python parity</a><span class="sep">·</span>
+        <a href="https://www.rfc-editor.org/rfc/rfc8785" target="_blank" rel="noopener noreferrer">RFC 8785</a><span class="sep">·</span>
+        <a href="/auth">Sign in with Google</a>
+      </div>
+      <div class="footer-strip">
+        <span>No patent claimed — verifier MIT, sealing engine licensed</span><span class="sep">|</span>
+        <a href="/portfolio">IETF portfolio — individual submissions, each linked</a>
+      </div>
+      <div class="footer-strip">
+        <a href="/registry">Registry</a><span class="sep">·</span>
+        <a href="/verticals">Verticals</a>
+        <a href="/witness">Public Witness</a>
+        <a href="/ecosystem">Ecosystem</a><span class="sep">·</span>
+        <a href="/operate">Operate at scale</a><span class="sep">·</span>
+        <a href="/protocol#constitution">The Constitution</a><span class="sep">·</span>
+        <a href="/genesis">Genesis anchor</a><span class="sep">·</span>
+        <a href="/disclaimers">Disclaimers</a>
+      </div>
+      <p class="footer-note">Stewardship promise: the verification standard stays open. The verifier is MIT licensed and free forever, the seal format is published, and anyone can recompute any record without our permission, our servers or our consent.</p>
+      <div class="footer-copy">
+        <p>© 2026 Apex Intelligence Empire. All rights reserved.</p>
+        <p>Proof of Stateful Integrity</p>
+      </div>
+      <p class="footer-note">Apex PSI is not a tool and not a product. It is the verification substrate — the layer beneath proof. It does not judge. It does not certify. It only remembers.</p>
+      <p class="footer-note">PSI does not judge truth. It proves existence and integrity. The ledger does not decide. It remembers.</p>
+      <p class="footer-note">draft-singh-psi — IETF Internet-Draft. Not yet an official standard.</p>
+      <p class="footer-note">© 2026 APEX. PSI is open. The Constitution is fixed. The infrastructure evolves.</p>
+      <p class="footer-note">Apex PSI — Universal Verification Protocol. Proposed open standard under active development. Verification free forever (MIT). IETF drafts are individual submissions, not formally endorsed. Verify everything yourself.</p>
+      <p class="footer-note">Apex is not a certifier, a notified body, a law firm or an insurer. No certification, accreditation or insurance is offered or implied.</p>
+      <p class="footer-note footer-operator">Operated by ROCKYFILMS888 PTY LTD trading as Apex Intelligence Empire (ABN 71 672 237 795). Not a nation, state, government or sovereign entity; confers no citizenship. Nothing here is legal or financial advice.</p>
+    </div>
+  </div>
+</footer>
 <script>
 const BEGIN = "\n%%PRL-PROVENANCE-SEGMENT-V1%%\n";
 const END = "\n%%END-PRL-PROVENANCE-SEGMENT%%\n";
@@ -96,5 +308,6 @@ drop.addEventListener("dragover", e => e.preventDefault());
 drop.addEventListener("drop", e => { e.preventDefault(); handle(e.dataTransfer.files[0]); });
 document.getElementById("pick").addEventListener("change", e => handle(e.target.files[0]));
 </script>
+
 </body>
 </html>
