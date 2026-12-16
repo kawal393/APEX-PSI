@@ -150,7 +150,7 @@ const InBandTool = () => {
 
         <label className="flex items-center gap-2 text-xs text-foreground/80 mb-4 cursor-pointer">
           <input type="checkbox" checked={watermark} onChange={(e) => setWatermark(e.target.checked)} className="accent-[hsl(var(--gold))]" />
-          Also embed the robust transform-domain watermark (images → lossless PNG output)
+          Also embed the robust transform-domain watermark (format preserved — JPEG stays JPEG, PNG stays PNG)
         </label>
 
         <input
@@ -175,6 +175,11 @@ const InBandTool = () => {
             <Row k="Container" v={`${sealed.container.toUpperCase()} — ${sealed.mechanism}`} mono={false} />
             <Row k="Signature suite" v={sealed.manifest.claim.signature_suite} />
             <Row k="Watermark" v={sealed.watermarked ? "psi.dct-qim-v2 (block-DCT QIM)" : "not applied"} />
+            <Row
+              k="C2PA manifest"
+              v={sealed.dualExported ? `genuine C2PA store written · ${sealed.c2paInstanceId ?? ""}` : "not written (no C2PA signer configured)"}
+              mono={false}
+            />
             <Row k="Hard binding" v={sealed.preEmbedSha256} />
             <Row k="Sealed file SHA-256" v={sealed.finalSha256} />
             <Row k="Claim digest" v={sealed.claimDigest} />

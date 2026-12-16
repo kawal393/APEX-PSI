@@ -26,6 +26,16 @@
 // SHA-256 of the exact asset bytes before the box was inserted. A verifier
 // strips the box, re-hashes, and compares. Any edit to a single byte of the
 // asset OR of the claim breaks either the binding or the hybrid signature.
+//
+// EU FIXES (2026-12-16) — see ~/workspace/eu-fix-16dec/EU-FIX-PACKAGE.md:
+//   Fix 1: watermarking preserves the input container (JPEG in → JPEG
+//          out). The pre-fix code forced PNG output and a .png filename.
+//   Fix 2: verification runs watermark detection in a Web Worker via
+//          psi-watermark-detect-client (was: synchronous, main thread).
+//   Fix 3: optional dual export — when a C2PA signer is configured
+//          (c2pa-genuine.ts), a GENUINE C2PA manifest store + XMP/IPTC
+//          DigitalSourceType are written alongside this PSI box. The PSI
+//          box itself remains PSI-INBAND-v1 and is still not C2PA.
 // ═══════════════════════════════════════════════════════════════════════
 
 import {
@@ -40,6 +50,16 @@ import {
   WM2_SPEC,
   Wm2Detection,
 } from "@/lib/psi-watermark-dct";
+import { detectDctWatermarkInBlobAsync } from "@/lib/psi-watermark-detect-client";
+import {
+  buildDualExport,
+  isC2paReady,
+  C2paNotConfiguredError,
+  C2PA_APP11_INSTANCE,
+} from "@/lib/c2pa-genuine";
+
+/** APP11 box-instance number carrying the PSI store (genuine C2PA uses 2). */
+const PSI_APP11_INSTANCE = 1;
 
 export const PSI_BOX_MAGIC = "APEXPSI-C2PA-V1";
 export const PSI_MANIFEST_SPEC = "PSI-INBAND-v1";
@@ -210,11 +230,38 @@ function extractJpeg(src: Uint8Array): Uint8Array | null {
     if (len < 2) break;
     if (marker === 0xeb) {
       const payload = src.subarray(i + 4, i + 2 + len);
-      if (payload[0] === 0x4a && payload[1] === 0x50) parts.push(payload.subarray(8));
+      // APP11 payload: "JP" | box instance (2) | packet sequence (4) | data.
+      // Dual-exported files carry a second store (genuine C2PA, instance
+      // C2PA_APP11_INSTANCE) in the same segment family — collect ONLY the
+      // PSI instance here or the two JUMBF streams would be concatenated
+      // into garbage.
+      const instance = (payload[2] << 8) + payload[3];
+      if (payload[0] === 0x4a && payload[1] === 0x50 && instance === PSI_APP11_INSTANCE)
+        parts.push(payload.subarray(8));
     }
     i += 2 + len;
   }
   return parts.length ? concat(...parts) : null;
+}
+
+const XMP_HEADER = "http://ns.adobe.com/xap/1.0/\0";
+
+/**
+ * Segments removed to recover the pre-seal bytes: the PSI APP11 store,
+ * the genuine C2PA APP11 store (dual export), and the XMP APP1 segment
+ * THIS tool wrote (identified by its APEX PSI xmptk — a foreign XMP
+ * packet that predates sealing is part of the bound bytes and is kept).
+ */
+function isStrippableJpegSegment(marker: number, seg: Uint8Array): boolean {
+  if (marker === 0xeb && seg[4] === 0x4a && seg[5] === 0x50) {
+    const instance = (seg[6] << 8) + seg[7];
+    return instance === PSI_APP11_INSTANCE || instance === C2PA_APP11_INSTANCE;
+  }
+  if (marker === 0xe1) {
+    const payload = dec.decode(seg.subarray(4, Math.min(seg.length, 4 + 512)));
+    return payload.startsWith(XMP_HEADER) && payload.includes('x:xmptk="APEX PSI"');
+  }
+  return false;
 }
 
 function stripJpeg(src: Uint8Array): Uint8Array {
@@ -228,8 +275,7 @@ function stripJpeg(src: Uint8Array): Uint8Array {
     const len = (src[i + 2] << 8) + src[i + 3];
     if (len < 2) { out.push(src.subarray(i)); return concat(...out); }
     const seg = src.subarray(i, i + 2 + len);
-    const isPsiApp11 = marker === 0xeb && seg[4] === 0x4a && seg[5] === 0x50;
-    if (!isPsiApp11) out.push(seg);
+    if (!isStrippableJpegSegment(marker, seg)) out.push(seg);
     i += 2 + len;
   }
   return concat(...out);
@@ -264,14 +310,23 @@ function embedPng(src: Uint8Array, box: Uint8Array): Uint8Array {
 
 function extractPng(src: Uint8Array): Uint8Array | null {
   if (!PNG_SIG.every((v, i) => src[i] === v)) return null;
-  const c = pngChunks(src).find((x) => x.type === "caBX");
+  // Dual-exported PNGs carry TWO caBX chunks (PSI box + genuine C2PA
+  // store). The PSI box is the one whose data begins with the PSI magic.
+  const c = pngChunks(src).find(
+    (x) => x.type === "caBX" && dec.decode(x.data.subarray(0, PSI_BOX_MAGIC.length)) === PSI_BOX_MAGIC
+  );
   return c ? c.data : null;
 }
 
 function stripPng(src: Uint8Array): Uint8Array {
   if (!PNG_SIG.every((v, i) => src[i] === v)) return src;
   const parts: Uint8Array[] = [src.subarray(0, 8)];
-  for (const c of pngChunks(src)) if (c.type !== "caBX") parts.push(src.subarray(c.start, c.end));
+  for (const c of pngChunks(src)) {
+    if (c.type === "caBX") continue; // both stores (PSI + genuine C2PA)
+    // Drop only the XMP iTXt chunk THIS tool wrote (APEX PSI xmptk).
+    if (c.type === "iTXt" && dec.decode(c.data).includes('x:xmptk="APEX PSI"')) continue;
+    parts.push(src.subarray(c.start, c.end));
+  }
   return concat(...parts);
 }
 
@@ -320,12 +375,22 @@ export interface EmbedOptions {
   sourceType?: SourceType;
   generator?: string;
   title?: string;
-  watermark?: boolean; // rasters only; forces lossless PNG output
+  /** Rasters only. Preserves the input format: JPEG in → JPEG out, PNG in → PNG out. */
+  watermark?: boolean;
+  /**
+   * Also write the genuine C2PA store + XMP DigitalSourceType
+   * (c2pa-genuine.ts). Default: on whenever a C2PA signer is configured.
+   * Silently skipped (PSI-only output) while no signer exists.
+   */
+  dualExport?: boolean;
   extraAssertions?: Array<{ label: string; data: Record<string, unknown> }>;
   verifyBase?: string;
   /** Default "institutional" — falls back to a self seal if the signer is unreachable. */
   mode?: SealMode;
 }
+
+/** JPEG quality used when a watermarked JPEG is re-encoded as a JPEG. */
+export const WATERMARK_JPEG_QUALITY = 0.92;
 
 export interface EmbedResult {
   blob: Blob;
@@ -334,6 +399,10 @@ export interface EmbedResult {
   container: Container;
   mechanism: string;
   watermarked: boolean;
+  /** True when a genuine C2PA store + XMP were written alongside the PSI box. */
+  dualExported: boolean;
+  /** Manifest instance ID of the genuine C2PA store, when dualExported. */
+  c2paInstanceId: string | null;
   preEmbedSha256: string;
   finalSha256: string;
   claimDigest: string;
@@ -360,18 +429,25 @@ export async function embedInBandCredentials(file: File | Blob, opts: EmbedOptio
   bytes = stripExistingBox(bytes, container);
 
   // 1. Watermark first (rasters only) — the claim then binds the watermarked pixels.
+  //    EU FIX 1 (2026-12-16): the re-encode preserves the input container —
+  //    a JPEG is re-encoded as a JPEG at WATERMARK_JPEG_QUALITY, a PNG as a
+  //    PNG — and the filename is left untouched. The pre-fix code passed
+  //    { type: "image/png" } unconditionally, forced container = "png" and
+  //    rewrote the name to .png: every watermarked JPEG came back as a
+  //    lossless PNG, typically several times larger (the EU AI Office's
+  //    third objection).
   let watermarked = false;
-  let outName = name;
+  const outName = name;
   if (opts.watermark && (container === "png" || container === "jpeg")) {
     const claimSeed = await sha256Hex(bytes);
     bytes = await watermarkImageRobust(
       new Blob([bytes.slice().buffer as ArrayBuffer], { type: mime }),
       claimSeed,
-      { type: "image/png" }
+      container === "jpeg"
+        ? { type: "image/jpeg", quality: WATERMARK_JPEG_QUALITY }
+        : { type: "image/png" }
     );
-    container = "png";
     watermarked = true;
-    outName = name.replace(/\.(jpe?g|png|webp|bmp)$/i, "") + ".png";
   }
 
   const preEmbedSha256 = await sha256Hex(bytes);
@@ -446,7 +522,39 @@ export async function embedInBandCredentials(file: File | Blob, opts: EmbedOptio
     default: out = concat(bytes, trailerBlock(box)); break;
   }
 
-  const outType = watermarked ? "image/png" : mime;
+  // 2. Dual export (EU Fix 3) — a genuine C2PA manifest store + XMP/IPTC
+  //    DigitalSourceType alongside the PSI box, for JPEG/PNG, when a C2PA
+  //    signer is configured. The store's c2pa.hash.data excludes BOTH
+  //    stores, so it binds the same pre-PSI-box bytes the PSI hard binding
+  //    binds; stripExistingBox removes both stores (and our XMP), so PSI
+  //    verification reproduces those bytes exactly. While no signer is
+  //    configured this step is skipped and the output is the PSI-only
+  //    file, byte-for-byte the pre-fix behaviour.
+  let dualExported = false;
+  let c2paInstanceId: string | null = null;
+  const wantDual = opts.dualExport ?? isC2paReady();
+  if (wantDual && (container === "jpeg" || container === "png")) {
+    try {
+      const dual = await buildDualExport(out, container, {
+        digitalSourceType: DIGITAL_SOURCE_TYPES[sourceType],
+        title: outName,
+        format: container === "jpeg" ? "image/jpeg" : "image/png",
+        generator: claim.claim_generator,
+        when: createdAt,
+      });
+      out = dual.bytes;
+      dualExported = true;
+      c2paInstanceId = dual.manifestInstanceId;
+    } catch (e) {
+      if (!(e instanceof C2paNotConfiguredError)) throw e;
+    }
+  }
+
+  const outType = watermarked
+    ? container === "jpeg"
+      ? "image/jpeg"
+      : "image/png"
+    : mime;
   const blob = new Blob([out.slice().buffer as ArrayBuffer], { type: outType });
   return {
     blob,
@@ -455,6 +563,8 @@ export async function embedInBandCredentials(file: File | Blob, opts: EmbedOptio
     container,
     mechanism: CONTAINER_MECHANISM[container],
     watermarked,
+    dualExported,
+    c2paInstanceId,
     preEmbedSha256,
     finalSha256: await sha256Hex(out),
     claimDigest: signature.message_hash,
@@ -515,7 +625,11 @@ export async function verifyInBandCredentials(file: File | Blob): Promise<InBand
   if (!boxBytes) boxBytes = bytes; // trailer/uuid/RIFF: scan raw
 
   const found = unpackBox(boxBytes);
-  const watermark = container === "png" || container === "jpeg" ? await detectDctWatermarkInBlob(file) : null;
+  // EU FIX 2: detection runs in a Web Worker (capped analysis raster +
+  // early exit on a confident lock). The pre-fix call ran the full
+  // synchronous scale × offset search on the main thread and froze the
+  // page on real-size photos (the EU AI Office's second objection).
+  const watermark = container === "png" || container === "jpeg" ? await detectDctWatermarkInBlobAsync(file) : null;
 
   if (!found) {
     return {

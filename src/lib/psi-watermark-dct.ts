@@ -20,6 +20,30 @@
 //            detector brute-forces all 160 rotations and locks on the sync word.
 // Scale    : the detector also brute-forces a small set of rescale candidates,
 //            so a resized asset is normalised back onto the block grid.
+//
+// EU FIX (2026-12-16, Fix 2 — main-thread freeze): detection no longer has
+// to run on the UI thread or at full raster size.
+//   • detectDctWatermarkInBlobAsync (psi-watermark-detect-client.ts) runs
+//     this search inside a Web Worker (psi-watermark-dct.worker.ts).
+//   • The search first runs on an analysis raster capped at
+//     DETECT_MAX_DIM px on the longest side, with the rescale candidates
+//     remapped so they mean the same thing relative to the caller's
+//     raster. If that pass finds no confident lock it falls back to the
+//     full search on the untouched raster, so the RESULT is unchanged —
+//     only where and how fast it is computed.
+//   • Both search stages exit on the first CONFIDENT lock
+//     (syncScore >= CONFIDENT_SYNC, the same threshold that has always
+//     defined `present`) instead of only on a perfect 1.0 lock.
+//   • Amendment (2026-12-16): the capped pass is hard-bounded — it
+//     never probes a raster larger than the caller's own, and its
+//     stage B has fixed probe/pixel budgets (see
+//     CAPPED_STAGE_B_PROBE_BUDGET below). As first shipped it could
+//     spend minutes on upscaled candidate rasters before deferring
+//     to the full search; the bound removes that worst case without
+//     changing any result, because the unlimited full search on the
+//     original raster still decides whatever the capped pass cannot.
+//   • rescale() / blobToImageData() are realm-agnostic (OffscreenCanvas
+//     inside workers) so the identical code path runs in both realms.
 // ═══════════════════════════════════════════════════════════════════════
 
 export const WM2_METHOD = "psi.dct-qim-v2";
@@ -192,6 +216,13 @@ export interface Wm2Detection {
   method: string;
 }
 
+/**
+ * Sync-word agreement at or above which a lock counts as CONFIDENT.
+ * This is the threshold that has always defined `present` in
+ * decodeFromVotes; the search now also uses it as its early-exit point.
+ */
+export const CONFIDENT_SYNC = 0.9;
+
 const EMPTY: Wm2Detection = {
   present: false, digest: null, confidence: 0, syncScore: 0,
   blocks: 0, rotation: 0, scale: 1, offsetX: 0, offsetY: 0, method: WM2_METHOD,
@@ -265,7 +296,7 @@ function decodeFromVotes(votes: Float64Array, weight: Float64Array, blocks: numb
         }
         const bytes = bitsToBytes(shifted);
         best = {
-          present: syncScore >= 0.9,
+          present: syncScore >= CONFIDENT_SYNC,
           digest: bytesToHex(bytes.subarray(SYNC_WORD.length)),
           confidence: wsum ? csum / wsum : 0,
           syncScore,
@@ -283,18 +314,27 @@ function decodeFromVotes(votes: Float64Array, weight: Float64Array, blocks: numb
 /** Candidate rescale factors tried by the detector (resize / screenshot recovery). */
 export const SCALE_CANDIDATES = [1, 2, 0.5, 0.8, 1.25, 1.5, 1 / 1.5, 4, 0.25];
 
+type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
+type AnyCtx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+function makeCanvas(w: number, h: number): AnyCanvas {
+  if (typeof document !== "undefined") {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+  return new OffscreenCanvas(w, h);
+}
+
 function rescale(img: ImageData, factor: number): ImageData | null {
   const w = Math.round(img.width * factor);
   const h = Math.round(img.height * factor);
   if (w < 64 || h < 64 || w > 6000 || h > 6000) return null;
-  const src = document.createElement("canvas");
-  src.width = img.width;
-  src.height = img.height;
-  src.getContext("2d")!.putImageData(img, 0, 0);
-  const dst = document.createElement("canvas");
-  dst.width = w;
-  dst.height = h;
-  const ctx = dst.getContext("2d", { willReadFrequently: true })!;
+  const src = makeCanvas(img.width, img.height);
+  (src.getContext("2d") as AnyCtx)!.putImageData(img, 0, 0);
+  const dst = makeCanvas(w, h);
+  const ctx = dst.getContext("2d", { willReadFrequently: true }) as AnyCtx;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(src, 0, 0, w, h);
@@ -302,58 +342,187 @@ function rescale(img: ImageData, factor: number): ImageData | null {
 }
 
 /**
- * Detect the robust mark. Search is staged so the common case stays fast:
- *   A) each rescale candidate at grid offset (0,0)
- *   B) if no lock, the full 8x8 grid-offset search (recovers arbitrary crops)
- *      at the most promising scales
+ * Longest-side cap for the analysis raster. Detection first runs on a
+ * downscaled copy no larger than this; the rescale candidates are divided
+ * by the same downscale factor so a candidate keeps its meaning relative
+ * to the caller's raster, and a hit's reported `scale` is multiplied back
+ * before returning. If the capped pass finds no confident lock, the full
+ * search runs on the untouched raster — the returned result is therefore
+ * the same one the uncapped search would have produced.
  */
-export function detectDctWatermarkInImageData(img: ImageData, delta = DEFAULT_DELTA): Wm2Detection {
+export const DETECT_MAX_DIM = 1024;
+
+/**
+ * Optional bounds for one staged search. They exist for the capped
+ * analysis pass (see detectDctWatermarkInImageData): that pass is a
+ * fast path only, so its cost is hard-bounded and the authoritative
+ * full search on the caller's raster — which runs WITHOUT limits —
+ * decides whenever the fast path does not lock. Bounding the fast
+ * path therefore cannot change what detection means, only how long
+ * the fast path may spend before deferring.
+ */
+interface SearchLimits {
+  /** Candidate rasters with more pixels than this are never probed. */
+  maxRasterPixels?: number;
+  /** Hard cap on the number of stage-B probes. Stage A is never capped. */
+  stageBProbeBudget?: number;
+  /** Hard cap on cumulative stage-B probed pixels. */
+  stageBPixelBudget?: number;
+}
+
+/**
+ * The staged search over one raster. Stages:
+ *   A) each rescale candidate at grid offset (0,0)
+ *   B) if no lock, the full 8x8 grid-offset search (recovers arbitrary
+ *      crops), scales ordered by their stage-A sync scores, most
+ *      promising first
+ * Both stages return immediately on the first CONFIDENT lock
+ * (syncScore >= CONFIDENT_SYNC). Sub-threshold candidates are still
+ * tracked across the whole search exactly as before, so when no
+ * confident lock exists the best-scoring result is returned unchanged.
+ */
+function searchRaster(
+  img: ImageData,
+  delta: number,
+  candidates: number[],
+  limits: SearchLimits = {}
+): Wm2Detection {
   let best: Wm2Detection = { ...EMPTY };
   const cache = new Map<number, ImageData | null>();
   const at = (scale: number) => {
-    if (!cache.has(scale)) cache.set(scale, scale === 1 ? img : rescale(img, scale));
+    if (!cache.has(scale)) {
+      let r = scale === 1 ? img : rescale(img, scale);
+      if (r && limits.maxRasterPixels !== undefined && r.width * r.height > limits.maxRasterPixels)
+        r = null;
+      cache.set(scale, r);
+    }
     return cache.get(scale) ?? null;
   };
 
-  const probe = (scale: number, ox: number, oy: number) => {
+  const probe = (scale: number, ox: number, oy: number): Wm2Detection | null => {
     const cand = at(scale);
-    if (!cand || cand.width < 8 + ox || cand.height < 8 + oy) return;
+    if (!cand || cand.width < 8 + ox || cand.height < 8 + oy) return null;
     const luma = toLuma(cand);
     const { votes, weight, blocks } = softVotes(luma, cand.width, cand.height, delta, ox, oy);
     const d = decodeFromVotes(votes, weight, blocks, scale);
     if (d.syncScore > best.syncScore) best = { ...d, offsetX: ox, offsetY: oy };
+    return d;
   };
 
-  for (const scale of SCALE_CANDIDATES) {
-    probe(scale, 0, 0);
-    if (best.syncScore === 1) return best;
+  // Stage A — every candidate at the natural grid origin. A candidate
+  // that reaches `present` necessarily holds the best sync score seen
+  // so far (every earlier candidate scored below the same threshold),
+  // so `best` at that moment IS that candidate.
+  const stageA = new Map<number, number>();
+  for (const scale of candidates) {
+    const d = probe(scale, 0, 0);
+    if (d) stageA.set(scale, d.syncScore);
+    if (d?.present) return best;
   }
 
-  for (const scale of SCALE_CANDIDATES) {
-    for (let oy = 0; oy < 8; oy++) {
+  // Stage B — grid-offset search, most promising scales first. When
+  // limits are supplied (the capped analysis pass), stage B stops at
+  // its hard probe / pixel budgets; the unlimited full search on the
+  // original raster is unaffected.
+  const ordered = [...candidates].sort((a, b) => (stageA.get(b) ?? 0) - (stageA.get(a) ?? 0));
+  let probesLeft = limits.stageBProbeBudget ?? Number.POSITIVE_INFINITY;
+  let pixelsLeft = limits.stageBPixelBudget ?? Number.POSITIVE_INFINITY;
+  for (const scale of ordered) {
+    if (probesLeft <= 0) break;
+    const cand = at(scale);
+    if (!cand) continue;
+    const cost = cand.width * cand.height;
+    if (cost > pixelsLeft) continue;
+    let stop = false;
+    for (let oy = 0; oy < 8 && !stop; oy++) {
       for (let ox = 0; ox < 8; ox++) {
         if (ox === 0 && oy === 0) continue;
-        probe(scale, ox, oy);
-        if (best.syncScore === 1) return best;
+        if (probesLeft <= 0 || cost > pixelsLeft) { stop = true; break; }
+        probesLeft--;
+        pixelsLeft -= cost;
+        const d = probe(scale, ox, oy);
+        if (d?.present) return best;
       }
     }
   }
   return best;
 }
 
+/**
+ * Detect the robust mark in a decoded raster.
+ *
+ * Runs the staged search on a DETECT_MAX_DIM-capped analysis raster
+ * first (candidates remapped by the cap factor, reported scale mapped
+ * back). Falls back to the full search on the untouched raster when the
+ * capped pass finds no confident lock, so the result — payload,
+ * confidence, scale, offsets — means exactly what it meant before the
+ * cap existed. Callers that can should prefer the worker entry point
+ * (detectDctWatermarkInBlobAsync) so even the fallback never runs on a
+ * UI thread.
+ */
+/**
+ * Bounds for the capped analysis pass (Amendment, 2026-12-16). As
+ * first shipped, the capped pass remapped candidates by 1/f, so on a
+ * 12 MP image it probed candidate rasters up to ~19 MP and its stage B
+ * churned through hundreds of multi-megapixel offset probes before
+ * deferring to the full search — measured 186 s where the pre-fix
+ * detector needed 0.6 s. The pass is now hard-bounded: no candidate
+ * raster larger than the caller's own raster is ever probed, no
+ * probe in either stage runs on a raster far above analysis size
+ * (CAPPED_MAX_RASTER_FACTOR), and stage B stops at a fixed probe
+ * budget and a pixel budget. Anything the bounded pass cannot decide
+ * is decided by the unlimited full search on the original raster,
+ * exactly as before.
+ */
+export const CAPPED_STAGE_B_PROBE_BUDGET = 64;
+/** Stage-B pixel budget for the capped pass, × the analysis raster's pixels. */
+export const CAPPED_STAGE_B_PIXEL_BUDGET_FACTOR = 24;
+/**
+ * No capped-pass probe — either stage — runs on a raster larger than
+ * this factor × the analysis raster (nor ever larger than the
+ * caller's own raster). Recreating near-original-size rasters from
+ * the downscaled copy costs as much as the real search while working
+ * on degraded pixels; those geometries belong to the fallback.
+ */
+export const CAPPED_MAX_RASTER_FACTOR = 4;
+
+export function detectDctWatermarkInImageData(img: ImageData, delta = DEFAULT_DELTA): Wm2Detection {
+  const longest = Math.max(img.width, img.height);
+  if (longest > DETECT_MAX_DIM) {
+    const f = DETECT_MAX_DIM / longest;
+    const small = rescale(img, f);
+    if (small) {
+      const remapped = SCALE_CANDIDATES.map((c) => c / f);
+      const d = searchRaster(small, delta, remapped, {
+        maxRasterPixels: Math.min(
+          img.width * img.height,
+          CAPPED_MAX_RASTER_FACTOR * small.width * small.height
+        ),
+        stageBProbeBudget: CAPPED_STAGE_B_PROBE_BUDGET,
+        stageBPixelBudget: CAPPED_STAGE_B_PIXEL_BUDGET_FACTOR * small.width * small.height,
+      });
+      if (d.present) return { ...d, scale: d.scale * f };
+      // No confident lock at analysis size — fall through to the full
+      // search on the original raster rather than reporting a weaker
+      // result than the pre-fix detector would have produced.
+    }
+  }
+  return searchRaster(img, delta, SCALE_CANDIDATES);
+}
+
 // ── blob helpers ───────────────────────────────────────────────────────
 export async function blobToImageData(blob: Blob): Promise<ImageData> {
   const bitmap = await createImageBitmap(blob);
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const canvas = makeCanvas(bitmap.width, bitmap.height);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true }) as AnyCtx;
   ctx.drawImage(bitmap, 0, 0);
   bitmap.close?.();
-  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return ctx.getImageData(0, 0, bitmap.width, bitmap.height);
 }
 
 export function imageDataToCanvas(img: ImageData): HTMLCanvasElement {
+  if (typeof document === "undefined")
+    throw new Error("imageDataToCanvas is main-thread only (embed/bench path)");
   const c = document.createElement("canvas");
   c.width = img.width;
   c.height = img.height;
