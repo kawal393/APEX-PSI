@@ -40,7 +40,7 @@ function getWorker(): Worker | null {
       if (!slot) return;
       pending.delete(e.data.id);
       if (e.data.ok) slot.resolve(e.data.result);
-      else slot.reject(new Error(e.data.error));
+      else slot.reject(new Error((e.data as { error: string }).error));
     };
     worker.onerror = () => {
       // A dead worker must never hang a verification: fail every pending

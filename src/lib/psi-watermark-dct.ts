@@ -517,7 +517,7 @@ export async function blobToImageData(blob: Blob): Promise<ImageData> {
   const ctx = canvas.getContext("2d", { willReadFrequently: true }) as AnyCtx;
   ctx.drawImage(bitmap, 0, 0);
   bitmap.close?.();
-  return ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
 export function imageDataToCanvas(img: ImageData): HTMLCanvasElement {
