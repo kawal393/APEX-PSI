@@ -146,7 +146,7 @@ const Tribunal = () => {
     <div className="min-h-screen bg-background">
       <Helmet>
         <title>Institutional Anchors — Apex PSI — Universal Verification Protocol</title>
-        <meta name="description" content="Enterprise-grade Institutional Anchor ratification layer for high-stakes compliance certification." />
+        <meta name="description" content="Enterprise-grade Institutional Anchor ratification layer for high-stakes compliance records." />
       </Helmet>
       <Navbar />
 

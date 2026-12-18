@@ -300,7 +300,7 @@ Compliance-Receipt: v=1; id=psi_01J...; alg=Ed25519+ML-DSA-65;
             <Row k="Bitcoin" v="OpenTimestamps proof remains pending until a Bitcoin attestation is independently verified" />
             <Row k="Other chains" v="No chain is treated as confirmed without independently verifiable transaction evidence" />
             <Row k="Mirror" v="audit-mirror JSONL export — anyone may replicate the full ledger" />
-            <Row k="Liveness" v="lattice heartbeat across independent nodes" />
+            <Row k="Liveness" v="lattice heartbeat across APEX-operated nodes" />
           </div>
           <div className="mt-4">
             <Status state="partial">
@@ -385,7 +385,7 @@ Compliance-Receipt: v=1; id=psi_01J...; alg=Ed25519+ML-DSA-65;
         <Section id="gov" n="12" title="Governance & licensing">
           <div className="rounded-lg border border-border bg-card/40 px-5 py-3">
             <Row k="Protocol licence" v="MIT — reference implementation" />
-            <Row k="Verifier libraries" v="Apache-2.0" />
+            <Row k="Verifier libraries" v="MIT" />
             <Row k="Patent posture" v="non-assertion pledge for standards-conformant implementations" />
             <Row k="Specifications" v="draft-singh-psi-02 and draft-singh-psi-http-00, both filed 13 Oct 2026 as IETF individual Internet-Drafts, expiring 16 Apr 2027 — not approved standards" />
             <Row k="Governance" v="APEX PSI Foundation — in formation; charter and verifier-node programme published" />

@@ -30,7 +30,7 @@ const PatentPledge = () => (
             <span className="text-gold-gradient">Patent Non-Assertion Pledge</span>
           </h1>
           <p className="text-xs font-mono text-muted-foreground tracking-widest uppercase">
-            Effective 23 April 2026 · no patents held or pending — a standing non-assertion covenant
+            Effective 23 April 2026 · a standing non-assertion covenant
           </p>
         </header>
 
@@ -49,7 +49,7 @@ const PatentPledge = () => (
             <li className="flex gap-3">
               <span className="text-gold font-black">·</span>
               <span>
-                No patent is held or pending. This covenant binds APEX for any patent it may ever own that would read on the PSI Protocol.
+                This covenant binds APEX for any patent it may ever own that would read on the PSI Protocol.
               </span>
             </li>
             <li className="flex gap-3">
@@ -115,7 +115,7 @@ const PatentPledge = () => (
             </p>
             <ul className="space-y-2 text-sm md:text-base text-foreground/80 pl-5 list-disc">
               <li>
-                Use of the registered marks <span className="font-semibold text-foreground">APEX</span>, <span className="font-semibold text-foreground">APEX PSI</span>, <span className="font-semibold text-foreground">Proof of Stateful Integrity</span>, or APEX-issued certification seals.
+                Use of the marks <span className="font-semibold text-foreground">APEX</span>, <span className="font-semibold text-foreground">APEX PSI</span>, <span className="font-semibold text-foreground">Proof of Stateful Integrity</span>, or APEX-issued certification seals.
               </li>
               <li>
                 Operation of the APEX-managed Notary, verification-node consensus mesh, Bitcoin/Polygon anchoring service, or APEX Lattice infrastructure.

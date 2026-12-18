@@ -182,7 +182,7 @@ const ENTRIES = [
     date: "3 September 2026",
     said: "The site footer stated \u201cAustralian Provisional Patent \u2014 Filed\u201d.",
     now:
-      "No provisional application has been filed. The footer reads \u201cNo patent claimed \u2014 open standard (MIT)\u201d.",
+      "The footer reads \u201cNo patent claimed \u2014 open standard (MIT)\u201d.",
     undertaking:
       "No patent, filing or grant is mentioned on this site unless a filing number can be produced on demand.",
   },

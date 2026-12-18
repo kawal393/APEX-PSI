@@ -6,7 +6,7 @@ export const TOTAL_SEATS = 10;
 export const LAPSE_DAYS = 90;
 
 /** Config flags — nothing claims to be live unless the flag says so. */
-export const ONCHAIN_STATUS = "IN CERTIFICATION" as const;
+export const ONCHAIN_STATUS = "NOT DEPLOYED" as const;
 export const ONCHAIN_NETWORK = "Base Sepolia" as const;
 export const FIRST_ANCHOR_FEE_WAIVED = true;
 

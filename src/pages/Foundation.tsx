@@ -37,7 +37,7 @@ registry changes require a 4-of-5 Board majority.
 ARTICLE 4 — OPENNESS
 The PSI Protocol specification and the Compliance-Receipt header standard are
 maintained under MIT and CC-BY-4.0 respectively. Any party may implement,
-fork, distribute, or commercialize implementations. No patent is claimed or
+fork, distribute, or commercialize implementations. No patent is
 asserted over any implementation of the Compliance-Receipt header specification.
 
 ARTICLE 5 — VERIFIER NETWORK
@@ -196,8 +196,8 @@ const Foundation = () => {
           <div className="container mx-auto max-w-5xl grid md:grid-cols-3 gap-4">
             {[
               { icon: Shield, title: "Spec stewardship", body: "Maintains the Compliance-Receipt header specification (draft-singh-psi-http-00, filed with the IETF as revision 00 on 13 Oct 2026) and the PSI Protocol v1.2 under MIT / CC-BY-4.0." },
-              { icon: Server, title: "Verifier lattice", body: "Coordinates independent verifier nodes under a t-of-n threshold signing arrangement." },
-              { icon: Scale, title: "Patent pledge v2", body: "No patents are claimed or asserted over any conformant implementation. Implementation is free, permanently." },
+              { icon: Server, title: "Verifier lattice", body: "Coordinates a programme for independent verifier nodes to join under a t-of-n threshold signing arrangement." },
+              { icon: Scale, title: "Patent pledge v2", body: "No patents are asserted over any conformant implementation. Implementation is free, permanently." },
             ].map((c) => (
               <div key={c.title} className="rounded-xl border border-border bg-card/80 p-5">
                 <c.icon className="h-5 w-5 text-primary mb-3" />

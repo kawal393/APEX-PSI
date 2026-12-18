@@ -80,11 +80,11 @@ const FREE_VS_PAID = [
     ],
   },
   {
-    head: "Paid (volume only)",
+    head: "Higher capacity (volume only)",
     lines: [
       "Pro — 2,000 seals per day",
       "Ultra — 20,000 seals per day",
-      "A paid key raises the daily cap and nothing else",
+      "A key raises the daily cap and nothing else",
       "Government & enterprise by direct agreement",
     ],
   },
