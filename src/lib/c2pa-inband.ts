@@ -57,6 +57,7 @@ import {
   C2paNotConfiguredError,
   C2PA_APP11_INSTANCE,
 } from "@/lib/c2pa-genuine";
+import { c2paSignerReady } from "@/lib/c2pa-signer-init";
 
 /** APP11 box-instance number carrying the PSI store (genuine C2PA uses 2). */
 const PSI_APP11_INSTANCE = 1;
@@ -423,7 +424,7 @@ export async function embedInBandCredentials(file: File | Blob, opts: EmbedOptio
   const mime = file.type || "application/octet-stream";
   const sourceType: SourceType = opts.sourceType ?? "capture";
   let bytes: Uint8Array<ArrayBufferLike> = new Uint8Array(await file.arrayBuffer());
-  let container = detectContainer(bytes, mime);
+  const container = detectContainer(bytes, mime);
 
   // Strip any prior PSI box so re-sealing is idempotent, never nested.
   bytes = stripExistingBox(bytes, container);
@@ -523,17 +524,27 @@ export async function embedInBandCredentials(file: File | Blob, opts: EmbedOptio
   }
 
   // 2. Dual export (EU Fix 3) — a genuine C2PA manifest store + XMP/IPTC
-  //    DigitalSourceType alongside the PSI box, for JPEG/PNG, when a C2PA
+  //    DigitalSourceType alongside the PSI box, for JPEG, when a C2PA
   //    signer is configured. The store's c2pa.hash.data excludes BOTH
   //    stores, so it binds the same pre-PSI-box bytes the PSI hard binding
   //    binds; stripExistingBox removes both stores (and our XMP), so PSI
   //    verification reproduces those bytes exactly. While no signer is
   //    configured this step is skipped and the output is the PSI-only
   //    file, byte-for-byte the pre-fix behaviour.
+  //    JPEG ONLY (activation change): a PNG dual export would put a
+  //    second manifest store into a caBX chunk beside the PSI store's
+  //    own caBX chunk, and third-party validators reject the file ("more
+  //    than one manifest store detected"). PNG therefore seals PSI-only,
+  //    byte-for-byte the pre-activation behaviour, until that carriage
+  //    question is decided separately.
   let dualExported = false;
   let c2paInstanceId: string | null = null;
+  // c2pa-signer-init configures the dedicated marking signer
+  // asynchronously at module load; await its ready promise so the
+  // readiness check below can never race the key import.
+  await c2paSignerReady;
   const wantDual = opts.dualExport ?? isC2paReady();
-  if (wantDual && (container === "jpeg" || container === "png")) {
+  if (wantDual && container === "jpeg") {
     try {
       const dual = await buildDualExport(out, container, {
         digitalSourceType: DIGITAL_SOURCE_TYPES[sourceType],
