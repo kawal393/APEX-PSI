@@ -61,6 +61,11 @@ Deno.serve(async (req) => {
 
     // Send email notification via Resend if API key exists
     const resendKey = Deno.env.get("RESEND_API_KEY");
+    let adminNotified = false;
+    let confirmationSent = false;
+    if (!resendKey) {
+      console.error("RESEND_API_KEY not configured — contact notification and confirmation NOT sent for", rawEmail);
+    }
     if (resendKey) {
       // 1. Notify you (admin)
       const emailRes = await fetch("https://api.resend.com/emails", {
@@ -86,7 +91,12 @@ Deno.serve(async (req) => {
         }),
       });
       const emailData = await emailRes.text();
-      console.log("Admin notification:", emailRes.status, emailData);
+      adminNotified = emailRes.ok;
+      if (emailRes.ok) {
+        console.log("Admin notification:", emailRes.status, emailData);
+      } else {
+        console.error("Admin notification FAILED:", emailRes.status, emailData.slice(0, 500));
+      }
 
       // 2. Send confirmation to the customer
       const confirmRes = await fetch("https://api.resend.com/emails", {
@@ -118,11 +128,16 @@ Deno.serve(async (req) => {
         }),
       });
       const confirmData = await confirmRes.text();
-      console.log("Customer confirmation:", confirmRes.status, confirmData);
+      confirmationSent = confirmRes.ok;
+      if (confirmRes.ok) {
+        console.log("Customer confirmation:", confirmRes.status, confirmData);
+      } else {
+        console.error("Customer confirmation FAILED for", rawEmail, ":", confirmRes.status, confirmData.slice(0, 500));
+      }
     }
 
     return new Response(
-      JSON.stringify({ success: true }),
+      JSON.stringify({ success: true, admin_notified: adminNotified, confirmation_sent: confirmationSent }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

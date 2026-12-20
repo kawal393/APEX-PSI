@@ -10,6 +10,19 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function recordDripError(
+  supabase: ReturnType<typeof createClient>,
+  id: unknown,
+  detail: string,
+) {
+  for (const col of ["error_message", "last_error", "error"]) {
+    const { error } = await supabase.from("drip_queue")
+      .update({ [col]: detail }).eq("id", id);
+    if (!error) return;
+  }
+  console.error(`drip_queue ${id}: could not persist error detail on the row:`, detail);
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -41,6 +54,7 @@ serve(async (req) => {
     }
 
     let processed = 0;
+    let failedCount = 0;
 
     for (const drip of pendingDrips) {
       try {
@@ -60,24 +74,37 @@ serve(async (req) => {
           }),
         });
 
-        if (dripRes.ok) {
+        const resText = await dripRes.text();
+        let resBody: { success?: boolean } | null = null;
+        try { resBody = JSON.parse(resText); } catch { /* non-JSON body */ }
+        const failed = !dripRes.ok || resBody?.success === false;
+
+        if (!failed) {
           await supabase.from("drip_queue")
             .update({ status: "sent", sent_at: new Date().toISOString() })
             .eq("id", drip.id);
           processed++;
         } else {
-          const errText = await dripRes.text();
-          console.error(`Failed to send drip ${drip.id} (step ${drip.drip_index}):`, dripRes.status, errText.slice(0, 200));
+          const detail = `lead-drip HTTP ${dripRes.status}: ${resText.slice(0, 500)}`;
+          console.error(`Failed to send drip ${drip.id} (step ${drip.drip_index}):`, detail);
           await supabase.from("drip_queue")
             .update({ status: "failed" })
             .eq("id", drip.id);
+          await recordDripError(supabase, drip.id, detail);
+          failedCount++;
         }
       } catch (e) {
-        console.error(`Error processing drip ${drip.id}:`, e);
+        const detail = e instanceof Error ? e.message : String(e);
+        console.error(`Error processing drip ${drip.id}:`, detail);
+        await supabase.from("drip_queue")
+          .update({ status: "failed" })
+          .eq("id", drip.id);
+        await recordDripError(supabase, drip.id, detail);
+        failedCount++;
       }
     }
 
-    return new Response(JSON.stringify({ processed, total: pendingDrips.length }), {
+    return new Response(JSON.stringify({ processed, failed: failedCount, total: pendingDrips.length }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

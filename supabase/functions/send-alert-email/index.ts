@@ -34,9 +34,9 @@ serve(async (req) => {
 
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (!resendKey) {
-      console.log("RESEND_API_KEY not set, skipping alert");
-      return new Response(JSON.stringify({ skipped: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      console.error("send-alert-email: RESEND_API_KEY not set — alert NOT sent to", to);
+      return new Response(JSON.stringify({ skipped: true, success: false, error: "RESEND_API_KEY not configured" }), {
+        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -60,7 +60,7 @@ serve(async (req) => {
   <p style="color:#555;font-size:10px;text-align:center;">APEX Infrastructure Pty Ltd · Automated Alert</p>
 </div>`;
 
-    await fetch("https://api.resend.com/emails", {
+    const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${resendKey}`,
@@ -73,6 +73,14 @@ serve(async (req) => {
         html,
       }),
     });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error(`send-alert-email FAILED for ${to}:`, res.status, errText.slice(0, 500));
+      return new Response(JSON.stringify({ success: false, error: "Email delivery failed", resend_status: res.status }), {
+        status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

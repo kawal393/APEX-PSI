@@ -5,6 +5,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14?target=deno";
 import { TIER_DAILY_LIMIT, FREE_DAILY_LIMIT, TIER_LABEL, tierForPriceId } from "../_shared/tiers.ts";
+import { sendMail, esc, OPERATOR_EMAIL } from "../_shared/mail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -125,8 +126,17 @@ Deno.serve(async (req) => {
           await supabase.from("notary_subscriptions")
             .update({ welcome_sent_at: new Date().toISOString() }).eq("user_id", user.id);
         } else {
-          console.error("welcome email failed", res.status, await res.text());
+          const errBody = await res.text();
+          console.error("welcome email failed", res.status, errBody);
+          const alerted = await sendMail(
+            OPERATOR_EMAIL,
+            `PSI welcome email FAILED for ${user.email}`,
+            `<p>The plan-active email for ${esc(user.email ?? "")} (${esc(label)} plan) was rejected by Resend [${res.status}]: ${esc(errBody.slice(0, 500))}</p>`,
+          );
+          if (!alerted) console.error("welcome email failure alert ALSO failed for", user.email);
         }
+      } else if (row && !row.welcome_sent_at) {
+        console.error("welcome email NOT sent — RESEND_API_KEY not configured for", user.email);
       }
     }
 

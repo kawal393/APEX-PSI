@@ -154,12 +154,28 @@ serve(async (req) => {
       }),
     });
 
-    const emailData = await emailRes.json();
+    const emailData = await emailRes.json().catch(() => null);
+    if (!emailRes.ok) {
+      console.error(
+        `Drip email ${index + 1} FAILED for ${lead_email}:`,
+        emailRes.status,
+        JSON.stringify(emailData).slice(0, 500),
+      );
+      return new Response(JSON.stringify({
+        success: false,
+        error: "Email delivery failed",
+        resend_status: emailRes.status,
+        resend_error: emailData,
+      }), {
+        status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     console.log(`Drip email ${index + 1} sent:`, emailRes.status, emailData?.id ?? "");
 
     // Notify admin on first email
     if (index === 0) {
-      await fetch("https://api.resend.com/emails", {
+      const notifyRes = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${resendKey}`,
@@ -178,7 +194,10 @@ serve(async (req) => {
             <p>Drip sequence started. 3 emails will be sent over 3 days.</p>
           `,
         }),
-      });
+      }).catch(() => null);
+      if (!notifyRes || !notifyRes.ok) {
+        console.error("lead-drip admin notify failed:", notifyRes?.status ?? "network error");
+      }
     }
 
     // Schedule next drip if there is one
@@ -190,7 +209,7 @@ serve(async (req) => {
       const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
       const supabase = createClient(supabaseUrl, supabaseKey);
 
-      await supabase.from("drip_queue").upsert({
+      const { error: queueError } = await supabase.from("drip_queue").upsert({
         lead_email,
         lead_name: rawName,
         lead_company: rawCompany,
@@ -199,6 +218,7 @@ serve(async (req) => {
         send_at: new Date(Date.now() + nextDrip.delayMs).toISOString(),
         status: "pending",
       }, { onConflict: "lead_email,drip_index" });
+      if (queueError) console.error("lead-drip: failed to schedule next drip:", queueError.message);
     }
 
     return new Response(JSON.stringify({ 

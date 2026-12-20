@@ -55,9 +55,12 @@ async function sendCustomEmail(
   name: string,
   company: string,
   reason: string,
-): Promise<void> {
+): Promise<boolean> {
   const resend = Deno.env.get("RESEND_API_KEY");
-  if (!resend) return;
+  if (!resend) {
+    console.error("sendCustomEmail: RESEND_API_KEY not configured — email not sent");
+    return false;
+  }
   const subject = `${name ? name + ", " : ""}your AI compliance path (5-min read)`;
   const html = `
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px;background:#0a0b0f;color:#e8e0d0;">
@@ -86,7 +89,7 @@ async function sendCustomEmail(
   </p>
   <p style="color:#666;font-size:11px;margin-top:32px;">APEX PSI · Provable Stateful Integrity</p>
 </div>`;
-  await fetch("https://api.resend.com/emails", {
+  const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${resend}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -95,7 +98,16 @@ async function sendCustomEmail(
       subject,
       html,
     }),
-  });
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    console.error(
+      `sendCustomEmail to ${to} FAILED:`,
+      res?.status ?? "network error",
+      res ? (await res.text()).slice(0, 500) : "",
+    );
+    return false;
+  }
+  return true;
 }
 
 Deno.serve(async (req) => {
@@ -156,14 +168,17 @@ Deno.serve(async (req) => {
 
       if (score.intent === "enterprise" && score.score >= 60) {
         // Send custom high-intent email immediately
-        await sendCustomEmail(
+        const customSent = await sendCustomEmail(
           c.lead_email,
           c.lead_name || "",
           c.lead_company || "",
           score.reason,
         );
+        if (!customSent) {
+          console.error(`High-intent email NOT delivered for ${c.lead_email}`);
+        }
         // Enroll in 3-touch drip via lead-drip function (starts immediate + schedules next)
-        await supabase.functions.invoke("lead-drip", {
+        const { error: dripInvokeError } = await supabase.functions.invoke("lead-drip", {
           body: {
             lead_email: c.lead_email,
             lead_name: c.lead_name,
@@ -172,7 +187,10 @@ Deno.serve(async (req) => {
             drip_index: 0,
           },
         });
-        results.push({ email: c.lead_email, intent: score.intent, score: score.score, enrolled: true });
+        if (dripInvokeError) {
+          console.error(`lead-drip invoke failed for ${c.lead_email}:`, dripInvokeError.message);
+        }
+        results.push({ email: c.lead_email, intent: score.intent, score: score.score, enrolled: true, custom_email_sent: customSent, drip_invoke_error: dripInvokeError?.message ?? null });
       } else {
         results.push({ email: c.lead_email, intent: score.intent, score: score.score, enrolled: false });
       }

@@ -21,6 +21,18 @@ const FALLBACK_FROM = "APEX PSI <onboarding@resend.dev>";
 
 const OPERATOR_EMAIL = "apex.manraj888@gmail.com";
 
+// The Article 50 pack links, exactly as they appear in the pack email below.
+// Returned in the API response so the page can show the pack on-screen even
+// when email delivery fails.
+const PACK_LINKS = [
+  `${SITE}/spec`,
+  `${SITE}/eu-ai-act`,
+  `${SITE}/inband`,
+  `${SITE}/.well-known/apex-psi-trust-anchor.json`,
+  `${SITE}/pramaan`,
+  `${SITE}/api`,
+];
+
 
 const FREE_MAIL = [
   "gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com",
@@ -164,12 +176,27 @@ Deno.serve(async (req) => {
 
       const opRes = await send({ from: FROM_ADDRESS, ...operatorPayload }).catch(() => null);
       if (!opRes || !opRes.ok) {
-        await send({ from: FALLBACK_FROM, ...operatorPayload }).catch((e) =>
-          console.error("operator notify failed:", String(e)),
-        );
+        if (opRes) {
+          console.error(`operator notify branded failed [${opRes.status}]: ${await opRes.text()}`);
+        }
+        const opRetry = await send({ from: FALLBACK_FROM, ...operatorPayload }).catch(() => null);
+        if (!opRetry || !opRetry.ok) {
+          console.error(
+            "operator notify FAILED on both senders:",
+            opRetry ? opRetry.status : "network error",
+            opRetry ? (await opRetry.text()).slice(0, 500) : "",
+          );
+        }
       }
     }
 
+
+    if (!resendKey) {
+      console.error(
+        "capture-lead: RESEND_API_KEY not configured — pack NOT delivered and operator NOT notified for",
+        email,
+      );
+    }
 
     // High-intent leads enter the existing drip sequence.
     if (score >= 60) {
@@ -184,7 +211,7 @@ Deno.serve(async (req) => {
       if (dripError) console.error("drip enroll failed:", dripError.message);
     }
 
-    return new Response(JSON.stringify({ ok: true, delivered, score }), {
+    return new Response(JSON.stringify({ ok: true, delivered, score, pack_links: PACK_LINKS }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {

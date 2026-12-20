@@ -5,7 +5,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14?target=deno";
 import { TIER_DAILY_LIMIT, FREE_DAILY_LIMIT, tierForPriceId } from "../_shared/tiers.ts";
-import { sendMail } from "../_shared/mail.ts";
+import { sendMail, OPERATOR_EMAIL } from "../_shared/mail.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -199,7 +199,16 @@ Deno.serve(async (req) => {
               const html = newStatus === "canceled"
                 ? `<p>Your APEX PSI paid plan has ended. Your API keys keep working on the free allowance (${FREE_DAILY_LIMIT} receipts per day). Every receipt you already sealed stays verifiable forever.</p><p>Resubscribe any time: <a href="${site}/upgrade">${site}/upgrade</a></p>`
                 : `<p>A payment for your APEX PSI plan did not go through. Please update your payment method to keep your higher limit: <a href="${site}/upgrade">${site}/upgrade</a></p>`;
-              await sendMail(to, newStatus === "canceled" ? "Your APEX PSI plan has ended" : "APEX PSI payment issue", html);
+              const noticeSent = await sendMail(to, newStatus === "canceled" ? "Your APEX PSI plan has ended" : "APEX PSI payment issue", html);
+              if (!noticeSent) {
+                console.error(`subscription notice email FAILED for user ${row.user_id} (${newStatus})`);
+                const alerted = await sendMail(
+                  OPERATOR_EMAIL,
+                  `PSI subscription notice FAILED (${newStatus})`,
+                  `<p>The ${newStatus} notice email for user ${row.user_id} could not be delivered.</p>`,
+                );
+                if (!alerted) console.error("subscription notice failure alert ALSO failed for user", row.user_id);
+              }
             }
           } catch (e) { console.error("downgrade notice failed", String(e)); }
         }

@@ -12,7 +12,10 @@ export const esc = (s: string) =>
 
 export async function sendMail(to: string, subject: string, html: string): Promise<boolean> {
   const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) return false;
+  if (!key) {
+    console.error("sendMail: RESEND_API_KEY not configured — email not sent");
+    return false;
+  }
   const send = (from: string) =>
     fetch("https://api.resend.com/emails", {
       method: "POST",

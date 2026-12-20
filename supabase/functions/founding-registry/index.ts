@@ -92,8 +92,18 @@ async function reserveSeat(applicant_id: string): Promise<{ seat?: number; error
 ${s ? `<h3>The approved script (v${s.version}) — use these words</h3><p>${esc(s.approved_script)}</p>
 <h3>You may say</h3>${list(s.may_say)}<h3>You may not say</h3>${list(s.may_not_say)}` : ""}
 <p>Reminder of what you signed (§6): a seat gives no equity, ownership, partnership, employment or authority to act for APEX. Referral fees are paid only on revenue APEX actually receives from customers you directly refer. Pass every pricing, contract or technical question to the founder.</p>`;
-  await sendMail(app.email, `Seat #${seatNo} reserved — APEX PSI Founding Member welcome kit`, html);
-  await sendMail(OPERATOR_EMAIL, `Founding seat #${seatNo} reserved: ${app.display_name}`, `<p>${esc(app.email)} — ${AUTO_APPROVE ? "auto-approved" : "approved by operator"}.</p>`);
+  const kitSent = await sendMail(app.email, `Seat #${seatNo} reserved — APEX PSI Founding Member welcome kit`, html);
+  if (!kitSent) {
+    console.error(`Founding welcome kit FAILED for ${app.email} (seat #${seatNo})`);
+    const alerted = await sendMail(
+      OPERATOR_EMAIL,
+      `Founding welcome kit FAILED: seat #${seatNo}`,
+      `<p>${esc(app.email)} — the welcome kit email was rejected by the mail provider.</p>`,
+    );
+    if (!alerted) console.error(`Founding kit failure alert ALSO failed for seat #${seatNo}`);
+  }
+  const opSent = await sendMail(OPERATOR_EMAIL, `Founding seat #${seatNo} reserved: ${app.display_name}`, `<p>${esc(app.email)} — ${AUTO_APPROVE ? "auto-approved" : "approved by operator"}.</p>`);
+  if (!opSent) console.error(`Founding operator notice FAILED for seat #${seatNo} (${app.email})`);
   return { seat };
 }
 

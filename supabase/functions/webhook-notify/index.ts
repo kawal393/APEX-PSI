@@ -101,6 +101,14 @@ serve(async (req) => {
       }),
     });
 
+    if (!emailRes.ok) {
+      const errText = await emailRes.text();
+      console.error("Webhook notification FAILED:", emailRes.status, event, errText.slice(0, 500));
+      return new Response(JSON.stringify({ success: false, event, error: "Email delivery failed", resend_status: emailRes.status }), {
+        status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     console.log("Webhook notification sent:", emailRes.status, event);
 
     return new Response(JSON.stringify({ success: true, event }), {
