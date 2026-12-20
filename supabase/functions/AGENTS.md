@@ -1,0 +1,3 @@
+# Backend functions: architecture decisions
+- All outgoing mail goes through `deliver` in `_shared/mail.ts` from the branded sender and is recorded in `email_sends`; a send counts as sent only when Resend returns a message id, and retry attempts are counted from that log rather than columns on the queue. This keeps "sent" and "pack delivered" tied to real provider successes.
+- Incoming mail is sorted by the fixed rules in `_shared/inbound-classify.ts` and answered with fixed templates, never by AI; the `inbound-email` endpoint acts only on a verified Resend webhook signature. This stops strangers triggering paid AI or invented claims by email.
