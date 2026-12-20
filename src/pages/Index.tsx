@@ -44,6 +44,7 @@ import ProblemSection from "@/components/ProblemSection";
 import HomeViewSwitcher, { type HomeView, viewFromHash } from "@/components/HomeViewSwitcher";
 import HomeExploreDirectory from "@/components/HomeExploreDirectory";
 import HomeLiveSeal from "@/components/HomeLiveSeal";
+import WorldsFirst from "@/components/WorldsFirst";
 import { CommencementDoor, useCommencementSelection } from "@/components/CommenceDoor";
 import { Helmet } from "react-helmet-async";
 import { useEffect, useState } from "react";
@@ -118,6 +119,7 @@ const Index = () => {
         <EUCodeBanner />
         <Navbar />
         <div id="top" />
+        <WorldsFirst />
         <HomeViewSwitcher active={activeView} onChange={setActiveView} />
 
         <main id={`home-view-${activeView}`} role="tabpanel">
