@@ -5,6 +5,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { resolveCaller } from "../_shared/caller.ts";
+import { deliver } from "../_shared/mail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -56,11 +57,6 @@ async function sendCustomEmail(
   company: string,
   reason: string,
 ): Promise<boolean> {
-  const resend = Deno.env.get("RESEND_API_KEY");
-  if (!resend) {
-    console.error("sendCustomEmail: RESEND_API_KEY not configured — email not sent");
-    return false;
-  }
   const subject = `${name ? name + ", " : ""}your AI compliance path (5-min read)`;
   const html = `
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px;background:#0a0b0f;color:#e8e0d0;">
@@ -89,25 +85,8 @@ async function sendCustomEmail(
   </p>
   <p style="color:#666;font-size:11px;margin-top:32px;">APEX PSI · Provable Stateful Integrity</p>
 </div>`;
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${resend}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: "APEX PSI <onboarding@resend.dev>",
-      to: [to],
-      subject,
-      html,
-    }),
-  }).catch(() => null);
-  if (!res || !res.ok) {
-    console.error(
-      `sendCustomEmail to ${to} FAILED:`,
-      res?.status ?? "network error",
-      res ? (await res.text()).slice(0, 500) : "",
-    );
-    return false;
-  }
-  return true;
+  const sent = await deliver({ to, subject, html, flow: "high-intent" });
+  return sent.ok;
 }
 
 Deno.serve(async (req) => {

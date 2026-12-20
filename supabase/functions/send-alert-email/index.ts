@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { isServiceCall, escapeHtml, EMAIL_RE } from "../_shared/caller.ts";
+import { deliver } from "../_shared/mail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,14 +33,6 @@ serve(async (req) => {
     const previous_status = escapeHtml(body?.previous_status);
     const subject = typeof body?.subject === "string" ? body.subject.slice(0, 150) : "";
 
-    const resendKey = Deno.env.get("RESEND_API_KEY");
-    if (!resendKey) {
-      console.error("send-alert-email: RESEND_API_KEY not set — alert NOT sent to", to);
-      return new Response(JSON.stringify({ skipped: true, success: false, error: "RESEND_API_KEY not configured" }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const statusColor = status === "compliant" ? "#22c55e" : status === "mostly_compliant" ? "#eab308" : "#ef4444";
 
     const html = `
@@ -60,24 +53,16 @@ serve(async (req) => {
   <p style="color:#555;font-size:10px;text-align:center;">APEX Infrastructure Pty Ltd · Automated Alert</p>
 </div>`;
 
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "APEX Alerts <onboarding@resend.dev>",
-        to: [to],
-        subject: subject || `⚠️ Compliance Status Changed: ${(status || "").toUpperCase()}`,
-        html,
-      }),
+    const sent = await deliver({
+      to,
+      fromName: "APEX Alerts",
+      flow: "compliance-alert",
+      subject: subject || `⚠️ Compliance Status Changed: ${(status || "").toUpperCase()}`,
+      html,
     });
 
-    if (!res.ok) {
-      const errText = await res.text();
-      console.error(`send-alert-email FAILED for ${to}:`, res.status, errText.slice(0, 500));
-      return new Response(JSON.stringify({ success: false, error: "Email delivery failed", resend_status: res.status }), {
+    if (!sent.ok) {
+      return new Response(JSON.stringify({ success: false, error: "Email delivery failed", detail: sent.error }), {
         status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

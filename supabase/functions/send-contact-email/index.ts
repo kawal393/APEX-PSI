@@ -1,12 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml, EMAIL_RE } from "../_shared/caller.ts";
+import { deliver, OPERATOR_EMAIL } from "../_shared/mail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
-
-const TARGET_EMAIL = "apex.manraj888@gmail.com";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -59,57 +58,30 @@ Deno.serve(async (req) => {
       console.error("DB insert error:", dbError);
     }
 
-    // Send email notification via Resend if API key exists
-    const resendKey = Deno.env.get("RESEND_API_KEY");
-    let adminNotified = false;
-    let confirmationSent = false;
-    if (!resendKey) {
-      console.error("RESEND_API_KEY not configured — contact notification and confirmation NOT sent for", rawEmail);
-    }
-    if (resendKey) {
-      // 1. Notify you (admin)
-      const emailRes = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: "APEX PSI <onboarding@resend.dev>",
-          to: [TARGET_EMAIL],
-          subject: `New Demo Request from ${subjectSafe(rawName)} (${subjectSafe(rawCompany)})`,
-          html: `
-            <h2>New Demo Request</h2>
-            <p><strong>Name:</strong> ${name}</p>
-            <p><strong>Email:</strong> ${email}</p>
-            <p><strong>Company:</strong> ${company}</p>
-            <p><strong>Role:</strong> ${role || "Not specified"}</p>
-            <p><strong>Message:</strong> ${message || "No message"}</p>
-            <hr>
-            <p style="color:#888;font-size:12px;">Sent from APEX PSI contact form</p>
-          `,
-        }),
-      });
-      const emailData = await emailRes.text();
-      adminNotified = emailRes.ok;
-      if (emailRes.ok) {
-        console.log("Admin notification:", emailRes.status, emailData);
-      } else {
-        console.error("Admin notification FAILED:", emailRes.status, emailData.slice(0, 500));
-      }
+    // 1. Notify the operator
+    const adminRes = await deliver({
+      to: OPERATOR_EMAIL,
+      flow: "operator-notice",
+      subject: `New Demo Request from ${subjectSafe(rawName)} (${subjectSafe(rawCompany)})`,
+      html: `
+        <h2>New Demo Request</h2>
+        <p><strong>Name:</strong> ${name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Company:</strong> ${company}</p>
+        <p><strong>Role:</strong> ${role || "Not specified"}</p>
+        <p><strong>Message:</strong> ${message || "No message"}</p>
+        <hr>
+        <p style="color:#888;font-size:12px;">Sent from APEX PSI contact form</p>
+      `,
+    });
+    const adminNotified = adminRes.ok;
 
-      // 2. Send confirmation to the customer
-      const confirmRes = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: "APEX PSI <onboarding@resend.dev>",
-          to: [rawEmail],
-          subject: "We received your request — APEX PSI",
-          html: `
+    // 2. Send confirmation to the customer
+    const confirmRes = await deliver({
+      to: rawEmail,
+      flow: "contact-confirmation",
+      subject: "We received your request — APEX PSI",
+      html: `
             <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff;">
               <h2 style="color:#1a1a2e;">Thank you, ${name}!</h2>
               <p>We've received your request and our team will get back to you within <strong>24 hours</strong>.</p>
@@ -125,16 +97,8 @@ Deno.serve(async (req) => {
               <p style="color:#888;font-size:12px;">APEX PSI — EU AI Act Compliance Platform</p>
             </div>
           `,
-        }),
-      });
-      const confirmData = await confirmRes.text();
-      confirmationSent = confirmRes.ok;
-      if (confirmRes.ok) {
-        console.log("Customer confirmation:", confirmRes.status, confirmData);
-      } else {
-        console.error("Customer confirmation FAILED for", rawEmail, ":", confirmRes.status, confirmData.slice(0, 500));
-      }
-    }
+    });
+    const confirmationSent = confirmRes.ok;
 
     return new Response(
       JSON.stringify({ success: true, admin_notified: adminNotified, confirmation_sent: confirmationSent }),

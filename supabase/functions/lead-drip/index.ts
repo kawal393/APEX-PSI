@@ -1,13 +1,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isServiceCall, escapeHtml, EMAIL_RE } from "../_shared/caller.ts";
+import { deliver, OPERATOR_EMAIL } from "../_shared/mail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
-
-const TARGET_EMAIL = "apex.manraj888@gmail.com";
 
 const DRIP_EMAILS = [
   {
@@ -110,19 +109,12 @@ serve(async (req) => {
   }
 
   try {
-    const { lead_email: rawEmail, lead_name, lead_company, conversation_id, drip_index } = await req.json();
+    const { lead_email: rawEmail, lead_name, lead_company, conversation_id, drip_index, drip_id, attempt } = await req.json();
     const lead_email = typeof rawEmail === "string" ? rawEmail.trim() : "";
 
     if (!lead_email || !EMAIL_RE.test(lead_email)) {
       return new Response(JSON.stringify({ error: "Missing lead_email" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const resendKey = Deno.env.get("RESEND_API_KEY");
-    if (!resendKey) {
-      return new Response(JSON.stringify({ error: "RESEND_API_KEY not configured" }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -139,53 +131,35 @@ serve(async (req) => {
     const rawName = String(lead_name ?? "").slice(0, 120);
     const rawCompany = String(lead_company ?? "").slice(0, 160);
 
-    // Send the email
-    const emailRes = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "APEX PSI <onboarding@resend.dev>",
-        to: [lead_email],
-        subject: drip.subject,
-        html: drip.html(name, company),
-      }),
+    // Send the email. The outcome is written to the sends log, linked to the queue row.
+    const sent = await deliver({
+      to: lead_email,
+      subject: drip.subject,
+      html: drip.html(name, company),
+      flow: "drip",
+      dripId: typeof drip_id === "string" ? drip_id : null,
+      attempt: Number.isInteger(attempt) && attempt > 0 ? attempt : 1,
     });
-
-    const emailData = await emailRes.json().catch(() => null);
-    if (!emailRes.ok) {
-      console.error(
-        `Drip email ${index + 1} FAILED for ${lead_email}:`,
-        emailRes.status,
-        JSON.stringify(emailData).slice(0, 500),
-      );
+    if (!sent.ok) {
       return new Response(JSON.stringify({
         success: false,
+        logged: true,
         error: "Email delivery failed",
-        resend_status: emailRes.status,
-        resend_error: emailData,
+        detail: sent.error,
       }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    console.log(`Drip email ${index + 1} sent:`, emailRes.status, emailData?.id ?? "");
+    console.log(`Drip email ${index + 1} sent:`, sent.id);
 
     // Notify admin on first email
     if (index === 0) {
-      const notifyRes = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: "APEX PSI <onboarding@resend.dev>",
-          to: [TARGET_EMAIL],
-          subject: `🎯 New Lead Captured: ${lead_email.slice(0, 254)}`,
-          html: `
+      await deliver({
+        to: OPERATOR_EMAIL,
+        flow: "operator-notice",
+        subject: `🎯 New Lead Captured: ${lead_email.slice(0, 254)}`,
+        html: `
             <h2>New Lead from APEX AI Chat</h2>
             <p><strong>Name:</strong> ${name || "Not provided"}</p>
             <p><strong>Email:</strong> ${escapeHtml(lead_email)}</p>
@@ -193,11 +167,7 @@ serve(async (req) => {
             <p><strong>Conversation:</strong> ${escapeHtml(conversation_id || "N/A")}</p>
             <p>Drip sequence started. 3 emails will be sent over 3 days.</p>
           `,
-        }),
-      }).catch(() => null);
-      if (!notifyRes || !notifyRes.ok) {
-        console.error("lead-drip admin notify failed:", notifyRes?.status ?? "network error");
-      }
+      });
     }
 
     // Schedule next drip if there is one
@@ -223,6 +193,7 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({ 
       success: true, 
+      resend_message_id: sent.id,
       emailSent: index + 1,
       totalEmails: DRIP_EMAILS.length,
       nextEmailAt: index + 1 < DRIP_EMAILS.length 

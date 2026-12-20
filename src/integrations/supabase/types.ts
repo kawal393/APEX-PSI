@@ -496,6 +496,64 @@ export type Database = {
           },
         ]
       }
+      email_sends: {
+        Row: {
+          attempt: number
+          created_at: string
+          drip_id: string | null
+          error: string | null
+          flow: string
+          id: string
+          inbound_id: string | null
+          recipient: string
+          resend_message_id: string | null
+          status: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt?: number
+          created_at?: string
+          drip_id?: string | null
+          error?: string | null
+          flow: string
+          id?: string
+          inbound_id?: string | null
+          recipient: string
+          resend_message_id?: string | null
+          status: string
+          subject: string
+        }
+        Update: {
+          attempt?: number
+          created_at?: string
+          drip_id?: string | null
+          error?: string | null
+          flow?: string
+          id?: string
+          inbound_id?: string | null
+          recipient?: string
+          resend_message_id?: string | null
+          status?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_sends_drip_id_fkey"
+            columns: ["drip_id"]
+            isOneToOne: false
+            referencedRelation: "drip_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_sends_inbound_id_fkey"
+            columns: ["inbound_id"]
+            isOneToOne: false
+            referencedRelation: "inbound_emails"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback_submissions: {
         Row: {
           category: string
@@ -791,6 +849,55 @@ export type Database = {
           results_found?: number
           started_at?: string
           status?: string
+        }
+        Relationships: []
+      }
+      inbound_emails: {
+        Row: {
+          body: string
+          class: string | null
+          created_at: string
+          forwarded_to_operator: boolean
+          from_address: string
+          id: string
+          message_id: string | null
+          received_at: string
+          reply_message_id: string | null
+          resend_email_id: string
+          status: string
+          subject: string
+          to_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          class?: string | null
+          created_at?: string
+          forwarded_to_operator?: boolean
+          from_address: string
+          id?: string
+          message_id?: string | null
+          received_at?: string
+          reply_message_id?: string | null
+          resend_email_id: string
+          status?: string
+          subject?: string
+          to_address: string
+        }
+        Update: {
+          body?: string
+          class?: string | null
+          created_at?: string
+          forwarded_to_operator?: boolean
+          from_address?: string
+          id?: string
+          message_id?: string | null
+          received_at?: string
+          reply_message_id?: string | null
+          resend_email_id?: string
+          status?: string
+          subject?: string
+          to_address?: string
         }
         Relationships: []
       }

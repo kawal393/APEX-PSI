@@ -17,6 +17,7 @@ import CampaignPanel from "@/components/admin/CampaignPanel";
 
 import SocialProofManager from "@/components/admin/SocialProofManager";
 import ContentBroadcastPanel from "@/components/admin/ContentBroadcastPanel";
+import EmailLogPanel from "@/components/admin/EmailLogPanel";
 
 interface AdminStats {
   total_users: number;
@@ -223,6 +224,9 @@ const Admin = () => {
             <TabsTrigger value="broadcast" className="text-[10px] sm:text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Radar className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1" /> Broadcast
             </TabsTrigger>
+            <TabsTrigger value="email" className="text-[10px] sm:text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Email
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="intelligence">
@@ -343,6 +347,10 @@ const Admin = () => {
 
           <TabsContent value="social-proof">
             <SocialProofManager />
+          </TabsContent>
+
+          <TabsContent value="email">
+            <EmailLogPanel />
           </TabsContent>
 
           <TabsContent value="broadcast">
