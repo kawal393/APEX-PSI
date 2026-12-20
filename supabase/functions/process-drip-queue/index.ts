@@ -107,7 +107,8 @@ async function processDrips(db: Db, supabaseUrl: string, supabaseKey: string, no
       sent++;
     } else {
       console.error(`drip ${drip.id} (step ${drip.drip_index}) attempt ${attempt} failed:`, detail);
-      await db.from("drip_queue").update({ status: "failed" }).eq("id", drip.id);
+      // A row that used its last attempt leaves the retry set for good.
+      await db.from("drip_queue").update({ status: isExhausted(attempt) ? "exhausted" : "failed" }).eq("id", drip.id);
       failedCount++;
       if (isExhausted(attempt)) {
         exhausted++;
@@ -122,29 +123,39 @@ async function processDrips(db: Db, supabaseUrl: string, supabaseKey: string, no
 const isSelfTest = (email: string) => /^selftest\+/i.test(email);
 
 async function deliverOwedPacks(db: Db, now: Date) {
-  const { data: leads, error } = await db.from("marketing_leads")
-    .select("email, name, created_at").order("created_at", { ascending: true }).limit(1000);
-  if (error) throw error;
+  // Page through every lead, newest ties broken by id, so no lead is left out.
   const byEmail = new Map<string, string | null>();
-  for (const l of (leads ?? []) as { email: string; name: string | null }[]) {
-    const email = l.email.trim().toLowerCase();
-    if (!isSelfTest(email) && !byEmail.has(email)) byEmail.set(email, l.name);
+  for (let from = 0; ; from += 1000) {
+    const { data: leads, error } = await db.from("marketing_leads")
+      .select("email, name").order("created_at", { ascending: true }).order("id", { ascending: true })
+      .range(from, from + 999);
+    if (error) throw error;
+    const page = (leads ?? []) as { email: string; name: string | null }[];
+    for (const l of page) {
+      const email = l.email.trim().toLowerCase();
+      if (!isSelfTest(email) && !byEmail.has(email)) byEmail.set(email, l.name);
+    }
+    if (page.length < 1000) break;
   }
   const emails = [...byEmail.keys()];
   if (emails.length === 0) return { owed: 0, sent: 0, failed: 0, exhausted: 0, waiting: 0 };
 
-  const { data: sends, error: sErr } = await db.from("email_sends")
-    .select("recipient, status, created_at, error")
-    .in("recipient", emails).eq("flow", "pack")
-    .order("created_at", { ascending: true }).limit(5000);
-  if (sErr) throw sErr;
+  // Read the pack history in small recipient batches (at most 5 failures and
+  // a handful of successes each), so no batch reaches the response cap.
   const delivered = new Set<string>();
   const fails = new Map<string, Attempts>();
-  for (const s of (sends ?? []) as { recipient: string; status: string; created_at: string; error: string | null }[]) {
-    if (s.status === "sent") { delivered.add(s.recipient); continue; }
-    const a = fails.get(s.recipient) ?? { count: 0, last: null, lastError: null };
-    a.count++; a.last = new Date(s.created_at); a.lastError = s.error;
-    fails.set(s.recipient, a);
+  for (let i = 0; i < emails.length; i += 50) {
+    const { data: sends, error: sErr } = await db.from("email_sends")
+      .select("recipient, status, created_at, error")
+      .in("recipient", emails.slice(i, i + 50)).eq("flow", "pack")
+      .order("created_at", { ascending: true }).order("id", { ascending: true }).limit(1000);
+    if (sErr) throw sErr;
+    for (const s of (sends ?? []) as { recipient: string; status: string; created_at: string; error: string | null }[]) {
+      if (s.status === "sent") { delivered.add(s.recipient); continue; }
+      const a = fails.get(s.recipient) ?? { count: 0, last: null, lastError: null };
+      a.count++; a.last = new Date(s.created_at); a.lastError = s.error;
+      fails.set(s.recipient, a);
+    }
   }
 
   let owed = 0, sent = 0, failed = 0, exhausted = 0, waiting = 0;

@@ -88,7 +88,8 @@ Deno.serve(async (req) => {
   const inboundId = row.id as string;
 
   // A sender that fails DMARC may be forged: store it, never answer it.
-  const forged = mail.authentication?.dmarc === "fail";
+  const forged = mail.authentication?.dmarc === "fail" ||
+    /\bdmarc\s*=\s*fail\b/i.test(headers["authentication-results"] ?? "");
   const cls: InboundClass = forged ? "automated" : classifyInbound({ from, subject, text, headers });
 
   let forwarded = false;
