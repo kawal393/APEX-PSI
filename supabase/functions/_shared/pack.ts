@@ -32,7 +32,7 @@ export function packEmail(name: string | null): { subject: string; html: string 
         <p style="font-size:12px;letter-spacing:2px;color:#9a7b2f;margin:0 0 16px">APEX PSI · PROOF OF STATEFUL INTEGRITY</p>
         <p>${greeting}</p>
         <p>Here is the Article 50 pack you asked for. Everything below is public, open to read and verifiable by you directly.</p>${PACK_LIST_HTML}
-        <p>The verification code is MIT-licensed and readable in the public repository; the sealing engine is free to use under the APEX engine licence. The protocol is described in IETF Internet-Draft <strong>draft-singh-psi</strong>, revision 01 — an individual submission, not an approved standard. If you want to route your own systems through it, the API docs are at <a href="${SITE}/api">${SITE}/api</a>.</p>
+        <p>The verification code is MIT-licensed and readable in the public repository; the sealing engine is free to use under the APEX engine licence. The protocol is described in IETF Internet-Draft <strong>draft-singh-psi-agent</strong>, revision 04 — an individual submission, not an approved standard. If you want to route your own systems through it, the API docs are at <a href="${SITE}/api">${SITE}/api</a>.</p>
         <p style="color:#666;font-size:13px">You received this because you requested the pack at ${SITE}. Reply "remove" and you will not hear from us again.</p>
       </div>`,
   };
