@@ -230,6 +230,46 @@ Deno.serve(async (req) => {
       ".functions.supabase.co",
     );
 
+    // Batch membership: the batch anchor aggregates roots, so a receipt
+    // inside one has no proof of its own — its anchor state is the batch
+    // record that retained its root. Without this lookup every
+    // batch-anchored receipt reports timestamp_anchor: null forever,
+    // even after the batch confirms on chain.
+    let batchAnchor: Record<string, unknown> | null = null;
+    if (!proof && entry.merkle_root) {
+      const { data: batch } = await supabase
+        .from("anchor_records")
+        .select("id, anchor_hash, status, bitcoin_txid, block_height, explorer_url, confirmed_at, created_at")
+        .contains("merkle_roots", [entry.merkle_root])
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (batch) {
+        const { data: batchProof } = await supabase
+          .from("ots_proofs")
+          .select("id")
+          .eq("target_hash", batch.anchor_hash)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        batchAnchor = {
+          status: batch.status,
+          scope: "batch",
+          anchor_hash: batch.anchor_hash,
+          calendar_url: null,
+          bitcoin_block_height: batch.block_height,
+          bitcoin_txid: batch.bitcoin_txid,
+          confirmations: null,
+          submitted_at: batch.created_at ?? null,
+          created_at: batch.created_at ?? null,
+          confirmed_at: batch.confirmed_at ?? null,
+          explorer_url: batch.explorer_url ??
+            (batch.bitcoin_txid ? `https://mempool.space/tx/${batch.bitcoin_txid}` : null),
+          ots_download_url: batchProof ? `${functionsBase}/ots-proof?id=${batchProof.id}` : null,
+        };
+      }
+    }
+
     return new Response(
       JSON.stringify({
         verified: true,
@@ -260,6 +300,7 @@ Deno.serve(async (req) => {
         timestamp_anchor: proof
           ? {
               status: proof.status,
+              scope: "commit",
               calendar_url: proof.calendar_url,
               bitcoin_block_height: proof.bitcoin_block_height,
               bitcoin_txid: proof.bitcoin_txid,
@@ -269,7 +310,7 @@ Deno.serve(async (req) => {
               explorer_url: proof.bitcoin_txid ? `https://mempool.space/tx/${proof.bitcoin_txid}` : null,
               ots_download_url: `${functionsBase}/ots-proof?id=${proof.id}`,
             }
-          : null,
+          : batchAnchor,
         // `action` is free text and a ledger row may legitimately have none. Reading
         // .length off null threw here, which returned a 500 for a row that exists --
         // the worst possible answer for a checker whose product is not lying about state.

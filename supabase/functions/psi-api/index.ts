@@ -16,6 +16,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { rfc6962Root, reserveLmsSlots, signEd25519Strict, signMlDsa65Strict, MERKLE_PROFILE, institutionalSigningSeed } from "../_shared/psi_core.ts";
 import { lmsSignInstitutional, lmsInstitutionalPublicKey, LMS_ALGORITHM, LMS_STANDARD, LMS_LEAVES } from "../_shared/pq_lms.ts";
 import { verifyRecordMlDsa65, MLDSA65_ALGORITHM, MLDSA65_STANDARD } from "../_shared/mldsa_verify.ts";
+import { submitDigestToCalendars, buildDetachedProof, base64ToBytes } from "../_shared/ots.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -187,6 +188,41 @@ async function handleNotarize(req: Request, supabase: any, auth: AuthResult) {
   });
   if (insErr) return json({ error: "persist_failed", detail: insErr.message }, 500);
 
+  // ── Enter the Bitcoin anchor pipeline at birth ─────────────────────
+  // A receipt that waits for a batch run can wait forever: the batch
+  // anchor runs only when the scheduled job calls it, and a receipt
+  // sealed between runs sits in no batch — the 20 December lock
+  // receipts were stranded exactly that way. So this receipt's own
+  // Merkle root is submitted to the OpenTimestamps calendars now, in
+  // the storage shape the anchor-commit action uses (its own proof,
+  // keyed on the root), and the confirmation poller upgrades it once a
+  // real Bitcoin block attests it. Fire-and-forget throughout:
+  // anchoring must never fail, delay or alter a notarization, and the
+  // batch anchor remains the backstop for anything this misses.
+  const anchorSubmission = (async () => {
+    try {
+      const ots = await submitDigestToCalendars(merkleRoot);
+      if (!ots.ok) {
+        console.error("[psi-api] anchor submission failed", ots.error);
+        return;
+      }
+      const { error } = await supabase.from("ots_proofs").insert({
+        commit_id: rid,
+        target_hash: merkleRoot,
+        ots_base64: buildDetachedProof(merkleRoot, base64ToBytes(ots.ots_base64!)),
+        calendar_url: ots.calendar_url!,
+        status: "pending",
+      });
+      if (error) console.error("[psi-api] anchor proof store failed", error.message);
+    } catch (e) {
+      console.error("[psi-api] anchor submission error", e);
+    }
+  })();
+  const er = (globalThis as unknown as {
+    EdgeRuntime?: { waitUntil(p: Promise<unknown>): void };
+  }).EdgeRuntime;
+  if (er?.waitUntil) er.waitUntil(anchorSubmission);
+
   await bumpUsage(supabase, auth);
 
   return json({
@@ -246,6 +282,67 @@ async function handleVerify(hash: string | null, supabase: any, auth: AuthResult
     });
   }
   const e = data[0];
+
+  // ── Bitcoin anchor state for this receipt ──────────────────────────
+  // A receipt is anchored one of two ways: its own per-commit .ots
+  // proof (filed under its commit_id, or under its Merkle root), or
+  // membership in a batch anchor whose member roots are retained in
+  // anchor_records. Report whichever exists — the same timestamp_anchor
+  // shape the public verify-hash door publishes — and answer null when
+  // neither does. An unanchored receipt says so; it never borrows
+  // another receipt's block.
+  let timestampAnchor: Record<string, unknown> | null = null;
+  const { data: proof } = await supabase
+    .from("ots_proofs")
+    .select("id, status, calendar_url, bitcoin_block_height, bitcoin_txid, confirmations, submitted_at, created_at")
+    .or(`commit_id.eq.${e.commit_id},target_hash.eq.${e.merkle_root ?? ""}`)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (proof) {
+    timestampAnchor = {
+      scope: "commit",
+      status: proof.status,
+      calendar_url: proof.calendar_url,
+      bitcoin_block_height: proof.bitcoin_block_height,
+      bitcoin_txid: proof.bitcoin_txid,
+      confirmations: proof.confirmations ?? null,
+      submitted_at: proof.submitted_at ?? proof.created_at ?? null,
+      explorer_url: proof.bitcoin_txid ? `https://mempool.space/tx/${proof.bitcoin_txid}` : null,
+      ots_proof_id: proof.id,
+    };
+  } else if (e.merkle_root) {
+    const { data: batch } = await supabase
+      .from("anchor_records")
+      .select("id, anchor_hash, status, bitcoin_txid, block_height, explorer_url, confirmed_at, created_at")
+      .contains("merkle_roots", [e.merkle_root])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (batch) {
+      const { data: batchProof } = await supabase
+        .from("ots_proofs")
+        .select("id")
+        .eq("target_hash", batch.anchor_hash)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      timestampAnchor = {
+        scope: "batch",
+        status: batch.status,
+        anchor_hash: batch.anchor_hash,
+        bitcoin_block_height: batch.block_height,
+        bitcoin_txid: batch.bitcoin_txid,
+        confirmations: null,
+        submitted_at: batch.created_at ?? null,
+        confirmed_at: batch.confirmed_at ?? null,
+        explorer_url: batch.explorer_url ??
+          (batch.bitcoin_txid ? `https://mempool.space/tx/${batch.bitcoin_txid}` : null),
+        ots_proof_id: batchProof?.id ?? null,
+      };
+    }
+  }
+
   // The free public door names ML-DSA-65 for a row that carries one; this door
   // must not answer a different algorithm string for the same receipt.
   const mldsa = await verifyRecordMlDsa65(e);
@@ -271,6 +368,7 @@ async function handleVerify(hash: string | null, supabase: any, auth: AuthResult
       ...(mldsa.present ? ["ML-DSA-65"] : []),
       ...(e.pq_signature ? ["LMS-W4-SHA256"] : []),
     ].join(" + "),
+    timestamp_anchor: timestampAnchor,
     created_at: e.created_at, queried_hash: clean,
     queried_at: new Date().toISOString(),
     engine: "APEX PSI v1",

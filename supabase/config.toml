@@ -78,6 +78,9 @@ verify_jwt = false
 [functions.blockchain-anchor]
 verify_jwt = false
 
+[functions.btc-anchor-poller]
+verify_jwt = false
+
 [functions.admin-ai]
 verify_jwt = false
 

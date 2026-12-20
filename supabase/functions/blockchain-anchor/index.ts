@@ -91,15 +91,52 @@ Deno.serve(async (req) => {
 
     // ── ANCHOR ─────────────────────────────────────────────────────────
     if (action === "anchor") {
-      const { data: entries } = await supabase
-        .from("gallows_ledger")
-        .select("id, merkle_root, commit_id, created_at")
-        .not("merkle_root", "is", null)
+      // Coverage before recency. A batch built from the newest 100 roots
+      // alone can skip a root forever once it falls out of that window —
+      // the 20 December lock receipts sat outside every batch that way,
+      // because no batch ran after they were sealed and each run only
+      // ever looked at the newest 100. So: exclude every root already
+      // retained in an anchor record and every root carrying its own
+      // per-commit proof, then take the newest 100 roots still uncovered,
+      // scanning back until the batch is full or the ledger is exhausted.
+      const { data: priorAnchors } = await supabase
+        .from("anchor_records")
+        .select("merkle_roots")
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(200);
+      const covered = new Set<string>();
+      for (const a of priorAnchors ?? []) {
+        for (const r of (a as { merkle_roots?: string[] }).merkle_roots ?? []) covered.add(r);
+      }
+      const { data: ownProofs } = await supabase
+        .from("ots_proofs")
+        .select("target_hash")
+        .not("commit_id", "like", "anchor:%")
+        .limit(1000);
+      for (const p of ownProofs ?? []) covered.add((p as { target_hash: string }).target_hash);
 
-      if (!entries || entries.length === 0) {
-        return json({ message: "No ledger entries with a Merkle root to anchor", anchored: 0 });
+      type LedgerEntry = { id: string; merkle_root: string; commit_id: string; created_at: string };
+      const entries: LedgerEntry[] = [];
+      const seen = new Set<string>();
+      for (let page = 0; page < 10 && entries.length < 100; page++) {
+        const { data: rows } = await supabase
+          .from("gallows_ledger")
+          .select("id, merkle_root, commit_id, created_at")
+          .not("merkle_root", "is", null)
+          .order("created_at", { ascending: false })
+          .range(page * 500, page * 500 + 499);
+        if (!rows || rows.length === 0) break;
+        for (const row of rows as LedgerEntry[]) {
+          if (entries.length >= 100) break;
+          if (covered.has(row.merkle_root) || seen.has(row.merkle_root)) continue;
+          seen.add(row.merkle_root);
+          entries.push(row);
+        }
+        if (rows.length < 500) break;
+      }
+
+      if (entries.length === 0) {
+        return json({ message: "No unanchored ledger entries with a Merkle root", anchored: 0 });
       }
 
       const merkleRoots = entries.map((e: Record<string, string>) => e.merkle_root).filter(Boolean);
