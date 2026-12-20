@@ -49,7 +49,7 @@ export function bytesToBase64(bytes: Uint8Array): string {
 
 export async function sha256Hex(input: string | Uint8Array): Promise<string> {
   const data = typeof input === "string" ? new TextEncoder().encode(input) : input;
-  const digest = await crypto.subtle.digest("SHA-256", data);
+  const digest = await crypto.subtle.digest("SHA-256", Uint8Array.from(data).buffer);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -83,7 +83,7 @@ export async function submitDigestToCalendars(digestHex: string): Promise<OtsSub
           "Content-Type": "application/octet-stream",
           Accept: "application/octet-stream",
         },
-        body: digest,
+        body: Uint8Array.from(digest).buffer,
       });
       if (!res.ok) {
         errors.push(`${base} -> ${res.status} ${await res.text()}`);
@@ -382,20 +382,40 @@ export async function verifyAttestedTransaction(
 }
 
 
-/**
- * Build a detached OpenTimestamps proof:
- *   \x00OpenTimestamps\x00 | version 0x00 | hash-alg 0x08 | 32-byte digest | calendar bytes
- */
+const OTS_MAGIC = new Uint8Array([0,79,112,101,110,84,105,109,101,115,116,97,109,112,115,0,0,80,114,111,111,102,0,191,137,226,232,132,232,146,148]);
+const LEGACY_MAGIC = new TextEncoder().encode("\u0000OpenTimestamps\u0000");
+
+/** Separate file framing from calendar operations, checking the filed digest. */
+export function timestampSerialization(bytes: Uint8Array, digestHex?: string): { timestamp: Uint8Array; digest: Uint8Array | null } {
+  const startsWith = (prefix: Uint8Array) => prefix.every((b, i) => bytes[i] === b);
+  const standard = startsWith(OTS_MAGIC);
+  const legacy = !standard && startsWith(LEGACY_MAGIC);
+  if (!standard && !legacy) return { timestamp: bytes, digest: null };
+  const offset = standard ? OTS_MAGIC.length : LEGACY_MAGIC.length;
+  if (bytes.length <= offset + 34 || bytes[offset] !== (standard ? 1 : 0) || bytes[offset + 1] !== 8) {
+    throw new Error("Invalid detached OpenTimestamps header");
+  }
+  const digest = bytes.slice(offset + 2, offset + 34);
+  if (digestHex && toHex(digest) !== toHex(hexToBytes(digestHex))) {
+    throw new Error("Detached proof digest does not match filed digest");
+  }
+  // Older downloads wrapped already-detached files; accept only matching layers.
+  const nested = timestampSerialization(bytes.slice(offset + 34), toHex(digest));
+  return { timestamp: nested.timestamp, digest };
+}
+
+/** Build one standard version-1 detached file; already-framed inputs are idempotent. */
 export function buildDetachedProof(digestHex: string, tsBytes: Uint8Array): string {
   const digest = hexToBytes(digestHex);
   if (digest.length !== 32) throw new Error(`Digest must be 32 bytes, got ${digest.length}`);
-
-  const header = new TextEncoder().encode("\u0000OpenTimestamps\u0000");
+  tsBytes = timestampSerialization(tsBytes, digestHex).timestamp;
+  if (!tsBytes.length) throw new Error("Empty calendar timestamp");
+  const header = OTS_MAGIC;
   const out = new Uint8Array(header.length + 2 + digest.length + tsBytes.length);
   let o = 0;
   out.set(header, o);
   o += header.length;
-  out[o++] = 0x00; // version
+  out[o++] = 0x01; // version
   out[o++] = 0x08; // SHA-256
   out.set(digest, o);
   o += digest.length;
@@ -413,7 +433,7 @@ export interface OtsUpgrade {
 const PENDING_ATTESTATION_TAG = "83dfe30d2ef90c8e";
 
 async function sha256Bytes(data: Uint8Array): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", Uint8Array.from(data).buffer));
 }
 
 function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
@@ -432,6 +452,8 @@ export interface PendingCommitment {
   commitment: string;
 }
 
+interface PendingBranch extends PendingCommitment { start: number; end: number }
+
 /**
  * Walk an OTS timestamp serialization from its initial digest and collect every
  * pending calendar attestation with the commitment the calendar knows about.
@@ -442,13 +464,19 @@ export async function collectPendingCommitments(
   digestHex: string,
   tsBytes: Uint8Array,
 ): Promise<PendingCommitment[]> {
-  const found: PendingCommitment[] = [];
+  const timestamp = timestampSerialization(tsBytes, digestHex).timestamp;
+  return (await collectPendingBranches(digestHex, timestamp)).map(({ calendar, commitment }) => ({ calendar, commitment }));
+}
+
+async function collectPendingBranches(digestHex: string, tsBytes: Uint8Array): Promise<PendingBranch[]> {
+  const found: PendingBranch[] = [];
   const decoder = new TextDecoder();
 
   const walk = async (msg: Uint8Array, start: number): Promise<number> => {
     let i = start;
     let current = msg;
     while (i < tsBytes.length) {
+      const opStart = i;
       const tag = tsBytes[i++];
       if (tag === 0xff) {
         i = await walk(current, i);
@@ -457,24 +485,26 @@ export async function collectPendingCommitments(
       if (tag === 0x00) {
         const attTag = toHex(tsBytes.slice(i, i + 8));
         i += 8;
-        const len = readVarint(tsBytes, i);
+        const len = readBase128Varint(tsBytes, i);
         if (!len) return tsBytes.length;
         i = len.next;
         const payload = tsBytes.slice(i, i + len.value);
         i += len.value;
         if (attTag === PENDING_ATTESTATION_TAG) {
-          const url = readVarint(payload, 0);
+          const url = readBase128Varint(payload, 0);
           if (url) {
             found.push({
               calendar: decoder.decode(payload.slice(url.next, url.next + url.value)),
               commitment: toHex(current),
+              start: opStart,
+              end: i,
             });
           }
         }
-        continue;
+        return i; // An attestation terminates this branch, not its siblings.
       }
       if (tag === 0xf0 || tag === 0xf1) {
-        const len = readVarint(tsBytes, i);
+        const len = readBase128Varint(tsBytes, i);
         if (!len) return tsBytes.length;
         const arg = tsBytes.slice(len.next, len.next + len.value);
         i = len.next + len.value;
@@ -512,6 +542,18 @@ export async function upgradeTimestamp(
 ): Promise<OtsUpgrade> {
   const base = calendarUrl.replace(/\/$/, "");
   const errors: string[] = [];
+  let framed: ReturnType<typeof timestampSerialization>;
+  try {
+    framed = timestampSerialization(tsBytes, digestHex);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  const timestamp = framed.timestamp;
+  const digest = digestHex ?? (framed.digest ? toHex(framed.digest) : undefined);
+  const result = (raw: Uint8Array): OtsUpgrade => {
+    const bytes = framed.digest ? base64ToBytes(buildDetachedProof(toHex(framed.digest), raw)) : raw;
+    return { ok: true, bytes, ots_base64: bytesToBase64(bytes) };
+  };
   try {
     const res = await fetch(`${base}/upgrade`, {
       method: "POST",
@@ -519,11 +561,11 @@ export async function upgradeTimestamp(
         "Content-Type": "application/octet-stream",
         Accept: "application/octet-stream",
       },
-      body: tsBytes,
+      body: Uint8Array.from(timestamp).buffer,
     });
     if (res.ok) {
       const bytes = new Uint8Array(await res.arrayBuffer());
-      if (bytes.length > 0) return { ok: true, bytes, ots_base64: bytesToBase64(bytes) };
+      if (bytes.length > 0) return result(timestampSerialization(bytes, digest).timestamp);
       errors.push(`${base}/upgrade -> empty body`);
     } else {
       errors.push(`${base}/upgrade -> ${res.status} ${(await res.text()).slice(0, 120)}`);
@@ -532,8 +574,8 @@ export async function upgradeTimestamp(
     errors.push(`${base}/upgrade -> ${e instanceof Error ? e.message : String(e)}`);
   }
 
-  if (digestHex) {
-    const pending = await collectPendingCommitments(digestHex, tsBytes);
+  if (digest) {
+    const pending = await collectPendingBranches(digest, timestamp);
     for (const p of pending) {
       const target = (p.calendar || base).replace(/\/$/, "");
       try {
@@ -549,7 +591,10 @@ export async function upgradeTimestamp(
           errors.push(`${target}/timestamp -> empty body`);
           continue;
         }
-        return { ok: true, bytes, ots_base64: bytesToBase64(bytes) };
+        // /timestamp returns a subtree starting at the pending commitment, not
+        // the original digest. Preserve the original operations and siblings.
+        const subtree = timestampSerialization(bytes, p.commitment).timestamp;
+        return result(concat(concat(timestamp.slice(0, p.start), subtree), timestamp.slice(p.end)));
       } catch (e) {
         errors.push(`${target}/timestamp -> ${e instanceof Error ? e.message : String(e)}`);
       }

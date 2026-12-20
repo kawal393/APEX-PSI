@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
         bytes,
         data.target_hash,
       );
-      if (res.ok && res.bytes && res.bytes.length > bytes.length) {
+      if (res.ok && res.bytes && bytesToBase64(res.bytes) !== data.ots_base64) {
         served = res.bytes;
         upgraded = true;
       } else if (!res.ok) {

@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
           bytes,
           row.target_hash as string,
         );
-        if (up.ok && up.bytes && up.bytes.length > bytes.length) {
+        if (up.ok && up.bytes && bytesToBase64(up.bytes) !== row.ots_base64) {
           bytes = up.bytes;
           summary.upgraded++;
           await supabase
