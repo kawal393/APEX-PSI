@@ -49,7 +49,8 @@ export function bytesToBase64(bytes: Uint8Array): string {
 
 export async function sha256Hex(input: string | Uint8Array): Promise<string> {
   const data = typeof input === "string" ? new TextEncoder().encode(input) : input;
-  const digest = await crypto.subtle.digest("SHA-256", Uint8Array.from(data).buffer);
+  const bytes = Uint8Array.from(data);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -433,7 +434,7 @@ export interface OtsUpgrade {
 const PENDING_ATTESTATION_TAG = "83dfe30d2ef90c8e";
 
 async function sha256Bytes(data: Uint8Array): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", Uint8Array.from(data).buffer));
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", Uint8Array.from(data)));
 }
 
 function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
@@ -521,11 +522,7 @@ async function collectPendingBranches(digestHex: string, tsBytes: Uint8Array): P
     return i;
   };
 
-  try {
-    await walk(hexToBytes(digestHex), 0);
-  } catch {
-    return found;
-  }
+  await walk(hexToBytes(digestHex), 0);
   return found;
 }
 
@@ -575,7 +572,12 @@ export async function upgradeTimestamp(
   }
 
   if (digest) {
-    const pending = await collectPendingBranches(digest, timestamp);
+    let pending: Awaited<ReturnType<typeof collectPendingBranches>> = [];
+    try {
+      pending = await collectPendingBranches(digest, timestamp);
+    } catch (e) {
+      errors.push(`walk -> ${e instanceof Error ? e.message : String(e)}`);
+    }
     for (const p of pending) {
       const target = (p.calendar || base).replace(/\/$/, "");
       try {
