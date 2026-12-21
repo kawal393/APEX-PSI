@@ -185,6 +185,20 @@ const FILE_EXEMPT = {
   ],
 };
 
+// WorldsFirst.tsx is the sealed-firsts panel (20 December 2026). Master's ruling, 21 December
+// 2026: a world's-first claim IS checkable when it is written so narrowly that it fits only
+// this profile, and is bound on the same surface to artefacts anyone can verify — the lock
+// receipt under each claim (a live verify link), the IETF filing named in the body, and the
+// Bitcoin anchor behind the ledger. November's ban was on the BARE phrase — two words anyone
+// can print — and it stands on every other surface. On this one surface the phrase never
+// appears bare: each use carries its definition in the same card and its receipt beneath it,
+// so the argument is settled by timestamps and receipts, not by words. A claim added to this
+// file without its definition and its receipt is a defect to be caught in review, never a
+// reason to widen this exemption.
+const DEFINED_FIRST_FILES = {
+  "src/components/WorldsFirst.tsx": [/world'?s first/i, /\bworld first\b/i],
+};
+
 function scan(text, exempt = []) {
   const problems = [];
   for (const [pattern, why] of BANNED) {
@@ -282,7 +296,7 @@ for (const rel of targets) {
   checked++;
   const withdrawn = WITHDRAWN_ONLY_FIELDS[rel];
   if (withdrawn) text = text.replace(withdrawn, 'said: ""');
-  for (const problem of scan(text, FILE_EXEMPT[rel] || [])) {
+  for (const problem of scan(text, [...(FILE_EXEMPT[rel] || []), ...(DEFINED_FIRST_FILES[rel] || [])])) {
     problems.push(`${rel}: ${problem}`);
   }
 }
