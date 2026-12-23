@@ -1,18 +1,20 @@
 // APEX PSI — Bitcoin anchor confirmation poller.
 //
 // For every ots_proofs row that has not confirmed, ask the calendar to upgrade
-// the stored proof, read the Bitcoin attestation out of it, and ask the chain
-// whether the attested transaction is really in the block the attestation
-// names.
+// the stored proof, read the Bitcoin attestation out of it, and confirm it
+// the way the OpenTimestamps reference client does: the message the proof
+// computes at the attestation node must equal the merkle root of the block
+// the attestation names.
 //
 // Three rules, each of which closes a defect that shipped before:
 //
 //   1. BINDING. The proof must carry the digest it is filed under. The proof we
 //      hold for draft-singh-psi-agent-02 does not, so it can never be
 //      confirmed — no matter what height it names.
-//   2. NO SELF-SUPPORTED CONFIRMATION. The transaction id comes from the
-//      attestation, and the chain must list it in that block. The coinbase of
-//      a block proves nothing and is never published.
+//   2. NO SELF-SUPPORTED CONFIRMATION. An OTS attestation names a block,
+//      never a transaction — a payload holds only the height, so demanding
+//      a txid from it confirms nothing, ever. Confirmation is the merkle
+//      root check against the chain, and bitcoin_txid stays null.
 //   3. NO SILENT FLIPS. An API failure leaves the row exactly as it was. A
 //      record is never moved to a state the chain has not proven.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
@@ -20,9 +22,8 @@ import {
   base64ToBytes,
   bytesToBase64,
   proofCoversDigest,
-  readBitcoinAttestation,
   upgradeTimestamp,
-  verifyAttestedTransaction,
+  verifyBitcoinAttestation,
 } from "../_shared/ots.ts";
 
 const cors = {
@@ -60,7 +61,7 @@ Deno.serve(async (req) => {
     upgraded: 0,
     upgrade_failed: 0,
     proof_does_not_cover_digest: 0,
-    no_attested_transaction: 0,
+    no_bitcoin_attestation: 0,
   };
 
   try {
@@ -121,30 +122,28 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      // 3. The attestation must name a transaction, not only a block.
-      const attestation = readBitcoinAttestation(bytes);
-      if (attestation.height === null || !attestation.txid) {
-        summary.no_attested_transaction++;
+      // 3. The attestation names a block. Confirm it the OTS way: the
+      //    message the proof computes at the attestation node must equal
+      //    that block's merkle root, checked against the chain itself.
+      const check = await verifyBitcoinAttestation(bytes, row.target_hash as string);
+      if (!check.confirmed || check.height === undefined) {
+        if (check.error === "No Bitcoin attestation in proof") {
+          summary.no_bitcoin_attestation++;
+        } else {
+          summary.still_pending++;
+        }
         await supabase.from("ots_proofs").update(polled).eq("id", row.id);
         continue;
       }
 
-      // 4. The chain must list that transaction in that block.
-      const check = await verifyAttestedTransaction(attestation.height, attestation.txid);
-      if (!check.confirmed) {
-        summary.still_pending++;
-        await supabase.from("ots_proofs").update(polled).eq("id", row.id);
-        continue;
-      }
-
-      const confirmations = tip !== null ? Math.max(1, tip - attestation.height + 1) : 1;
+      const confirmations = tip !== null ? Math.max(1, tip - check.height + 1) : 1;
       await supabase
         .from("ots_proofs")
         .update({
           ...polled,
           status: "confirmed",
-          bitcoin_block_height: attestation.height,
-          bitcoin_txid: attestation.txid,
+          bitcoin_block_height: check.height,
+          block_hash: check.block_hash ?? null,
           confirmations,
         })
         .eq("id", row.id);

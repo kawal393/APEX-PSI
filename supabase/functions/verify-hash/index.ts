@@ -218,7 +218,7 @@ Deno.serve(async (req) => {
     const { data: proof } = await supabase
       .from("ots_proofs")
       .select(
-        "id, status, calendar_url, bitcoin_block_height, bitcoin_txid, confirmations, submitted_at, created_at, target_hash",
+        "id, status, calendar_url, bitcoin_block_height, bitcoin_txid, block_hash, confirmations, submitted_at, created_at, target_hash",
       )
       .or(`commit_id.eq.${entry.commit_id},target_hash.eq.${entry.merkle_root ?? ""}`)
       .order("created_at", { ascending: false })
@@ -237,13 +237,22 @@ Deno.serve(async (req) => {
     // even after the batch confirms on chain.
     let batchAnchor: Record<string, unknown> | null = null;
     if (!proof && entry.merkle_root) {
-      const { data: batch } = await supabase
+      // Membership is tested in JavaScript over a plain select — the
+      // pattern blockchain-anchor uses. A .contains("merkle_roots", …)
+      // query whose error is destructured away fails invisibly and
+      // reports every batch-anchored receipt as unanchored, so the error
+      // is logged here and the membership test cannot fail silently.
+      const { data: anchorRows, error: anchorError } = await supabase
         .from("anchor_records")
-        .select("id, anchor_hash, status, bitcoin_txid, block_height, explorer_url, confirmed_at, created_at")
-        .contains("merkle_roots", [entry.merkle_root])
+        .select("id, anchor_hash, status, bitcoin_txid, block_height, block_hash, explorer_url, confirmed_at, created_at, merkle_roots")
         .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .limit(200);
+      if (anchorError) {
+        console.error("[verify-hash] anchor lookup failed", anchorError.message);
+      }
+      const batch = (anchorRows ?? []).find((a: any) =>
+        Array.isArray(a.merkle_roots) && a.merkle_roots.includes(entry.merkle_root)
+      );
       if (batch) {
         const { data: batchProof } = await supabase
           .from("ots_proofs")
@@ -259,12 +268,17 @@ Deno.serve(async (req) => {
           calendar_url: null,
           bitcoin_block_height: batch.block_height,
           bitcoin_txid: batch.bitcoin_txid,
+          block_hash: batch.block_hash ?? null,
           confirmations: null,
           submitted_at: batch.created_at ?? null,
           created_at: batch.created_at ?? null,
           confirmed_at: batch.confirmed_at ?? null,
           explorer_url: batch.explorer_url ??
-            (batch.bitcoin_txid ? `https://mempool.space/tx/${batch.bitcoin_txid}` : null),
+            (batch.block_hash
+              ? `https://mempool.space/block/${batch.block_hash}`
+              : batch.bitcoin_txid
+                ? `https://mempool.space/tx/${batch.bitcoin_txid}`
+                : null),
           ots_download_url: batchProof ? `${functionsBase}/ots-proof?id=${batchProof.id}` : null,
         };
       }
@@ -304,10 +318,15 @@ Deno.serve(async (req) => {
               calendar_url: proof.calendar_url,
               bitcoin_block_height: proof.bitcoin_block_height,
               bitcoin_txid: proof.bitcoin_txid,
+              block_hash: proof.block_hash ?? null,
               confirmations: proof.confirmations ?? null,
               submitted_at: proof.submitted_at ?? proof.created_at ?? null,
               created_at: proof.created_at ?? null,
-              explorer_url: proof.bitcoin_txid ? `https://mempool.space/tx/${proof.bitcoin_txid}` : null,
+              explorer_url: proof.bitcoin_txid
+                ? `https://mempool.space/tx/${proof.bitcoin_txid}`
+                : proof.block_hash
+                  ? `https://mempool.space/block/${proof.block_hash}`
+                  : null,
               ots_download_url: `${functionsBase}/ots-proof?id=${proof.id}`,
             }
           : batchAnchor,

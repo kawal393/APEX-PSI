@@ -145,11 +145,59 @@ Deno.serve(async (req) => {
 
     // ── ANCHOR (Bitcoin / OpenTimestamps), if sealed onward ──
     const { data: proof } = await supabase.from("ots_proofs")
-      .select("id, status, calendar_url, bitcoin_block_height, bitcoin_txid, confirmations, submitted_at, created_at, target_hash")
+      .select("id, status, calendar_url, bitcoin_block_height, bitcoin_txid, block_hash, confirmations, submitted_at, created_at, target_hash")
       .or(`commit_id.eq.${data.anchor_commit_id ?? data.receipt_id},target_hash.eq.${data.merkle_root ?? ""}`)
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
     const functionsBase = `${supabaseUrl}/functions/v1`;
+
+    // Batch membership: a receipt whose root sits inside a batch anchor
+    // has no proof of its own — its anchor state is the batch record that
+    // retained its root. Membership is tested in JavaScript over a plain
+    // select (the pattern blockchain-anchor uses), and a query error is
+    // logged rather than swallowed into a silent null.
+    let batchAnchor: Record<string, unknown> | null = null;
+    if (!proof && data.merkle_root) {
+      const { data: anchorRows, error: anchorError } = await supabase
+        .from("anchor_records")
+        .select("id, anchor_hash, status, bitcoin_txid, block_height, block_hash, explorer_url, confirmed_at, created_at, merkle_roots")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (anchorError) {
+        console.error("[verify-action] anchor lookup failed", anchorError.message);
+      }
+      const batch = (anchorRows ?? []).find((a: any) =>
+        Array.isArray(a.merkle_roots) && a.merkle_roots.includes(data.merkle_root)
+      );
+      if (batch) {
+        const { data: batchProof } = await supabase
+          .from("ots_proofs")
+          .select("id")
+          .eq("target_hash", batch.anchor_hash)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        batchAnchor = {
+          status: batch.status,
+          scope: "batch",
+          anchor_hash: batch.anchor_hash,
+          calendar_url: null,
+          bitcoin_block_height: batch.block_height,
+          bitcoin_txid: batch.bitcoin_txid,
+          block_hash: batch.block_hash ?? null,
+          confirmations: null,
+          submitted_at: batch.created_at ?? null,
+          confirmed_at: batch.confirmed_at ?? null,
+          explorer_url: batch.explorer_url ??
+            (batch.block_hash
+              ? `https://mempool.space/block/${batch.block_hash}`
+              : batch.bitcoin_txid
+                ? `https://mempool.space/tx/${batch.bitcoin_txid}`
+                : null),
+          ots_download_url: batchProof ? `${functionsBase}/ots-proof?id=${batchProof.id}` : null,
+        };
+      }
+    }
 
     return new Response(JSON.stringify({
       allowed,
@@ -187,10 +235,15 @@ Deno.serve(async (req) => {
         calendar_url: proof.calendar_url,
         bitcoin_block_height: proof.bitcoin_block_height,
         bitcoin_txid: proof.bitcoin_txid,
+        block_hash: proof.block_hash ?? null,
         confirmations: proof.confirmations ?? null,
-        explorer_url: proof.bitcoin_txid ? `https://mempool.space/tx/${proof.bitcoin_txid}` : null,
+        explorer_url: proof.bitcoin_txid
+          ? `https://mempool.space/tx/${proof.bitcoin_txid}`
+          : proof.block_hash
+            ? `https://mempool.space/block/${proof.block_hash}`
+            : null,
         ots_download_url: `${functionsBase}/ots-proof?id=${proof.id}`,
-      } : null,
+      } : batchAnchor,
       schema: data.schema_id ?? PSI_ACT_SCHEMA_ID,
       terms: ACT_TERMS,
       checked_at: new Date().toISOString(),

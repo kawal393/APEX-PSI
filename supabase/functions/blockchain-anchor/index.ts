@@ -23,8 +23,7 @@ import {
   bytesToBase64,
   sha256Hex,
   proofCoversDigest,
-  readBitcoinAttestation,
-  verifyAttestedTransaction,
+  verifyBitcoinAttestation,
   OTS_CALENDARS,
   buildDetachedProof,
   upgradeTimestamp,
@@ -267,6 +266,14 @@ Deno.serve(async (req) => {
 
     // ── REFRESH: pending → confirmed only on a real block ──────────────
     if (action === "refresh") {
+      // Chain tip, for confirmation counts on the proofs confirmed below.
+      let tipHeight: number | null = null;
+      try {
+        tipHeight = (await getBitcoinTip()).height;
+      } catch {
+        tipHeight = null;
+      }
+
       const { data: pending } = await supabase
         .from("anchor_records")
         .select("*")
@@ -309,20 +316,20 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        const attestation = readBitcoinAttestation(bytes);
-        if (attestation.height === null || !attestation.txid) continue; // still pending
-
-        // The chain must list the attested transaction in the attested block.
-        const check = await verifyAttestedTransaction(attestation.height, attestation.txid);
-        if (!check.confirmed) continue;
+        // The attestation names a block, never a transaction. Confirm it
+        // the OTS way: the message the proof computes at the attestation
+        // node must equal that block's merkle root, checked against the
+        // chain itself. bitcoin_txid stays null — none exists to record.
+        const check = await verifyBitcoinAttestation(bytes, anchor.anchor_hash);
+        if (!check.confirmed || check.height === undefined) continue; // still pending
 
         await supabase
           .from("anchor_records")
           .update({
             status: "confirmed",
-            bitcoin_txid: attestation.txid,
-            block_height: attestation.height,
-            explorer_url: `https://mempool.space/tx/${attestation.txid}`,
+            block_height: check.height,
+            block_hash: check.block_hash ?? null,
+            explorer_url: `https://mempool.space/block/${check.block_hash}`,
             confirmed_at: new Date().toISOString(),
           })
           .eq("id", anchor.id);
@@ -331,15 +338,15 @@ Deno.serve(async (req) => {
           .from("ots_proofs")
           .update({
             status: "confirmed",
-            bitcoin_block_height: attestation.height,
-            bitcoin_txid: attestation.txid,
+            bitcoin_block_height: check.height,
+            block_hash: check.block_hash ?? null,
+            confirmations: tipHeight !== null ? Math.max(1, tipHeight - check.height + 1) : 1,
           })
           .eq("id", proof.id);
 
         updated.push({
           anchor_hash: anchor.anchor_hash,
-          block_height: attestation.height,
-          txid: attestation.txid,
+          block_height: check.height,
           block_hash: check.block_hash,
         });
       }
@@ -373,19 +380,16 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        const attestation = readBitcoinAttestation(bytes);
-        if (attestation.height === null || !attestation.txid) continue;
-
-        const check = await verifyAttestedTransaction(attestation.height, attestation.txid);
-        if (!check.confirmed) continue;
+        const check = await verifyBitcoinAttestation(bytes, proof.target_hash as string);
+        if (!check.confirmed || check.height === undefined) continue;
 
         await supabase
           .from("ots_proofs")
           .update({
             status: "confirmed",
-            bitcoin_txid: attestation.txid,
-            bitcoin_block_height: attestation.height,
-            confirmations: 1,
+            bitcoin_block_height: check.height,
+            block_hash: check.block_hash ?? null,
+            confirmations: tipHeight !== null ? Math.max(1, tipHeight - check.height + 1) : 1,
             last_polled_at: new Date().toISOString(),
             ots_base64: bytesToBase64(bytes),
           })
@@ -393,8 +397,8 @@ Deno.serve(async (req) => {
 
         refreshed.push({
           commit_id: proof.commit_id,
-          block_height: attestation.height,
-          txid: attestation.txid,
+          block_height: check.height,
+          block_hash: check.block_hash,
         });
       }
 

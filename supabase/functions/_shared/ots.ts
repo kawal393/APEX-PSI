@@ -11,11 +11,13 @@
 //      that digest. The proof we hold for draft-singh-psi-agent-02 does not
 //      carry it, so nothing in this module will confirm it.
 //   2. NO SELF-SUPPORTED CONFIRMATION. A height is a lookup hint. A
-//      confirmation requires a transaction id that the chain itself reports,
-//      inside the block the attestation names.
+//      confirmation requires the chain itself: the message the proof's
+//      own operations compute at the attestation node must equal the
+//      merkle root of the block the attestation names — the check the
+//      OpenTimestamps reference client performs.
 //
 // A proof is `pending` until a real Bitcoin block confirms it. It is NEVER
-// reported as `confirmed` without a txid returned by a block explorer.
+// reported as `confirmed` on the calendar's say-so alone.
 // ═══════════════════════════════════════════════════════════════════════
 
 export const OTS_CALENDARS = [
@@ -185,9 +187,11 @@ export async function getTransactionStatus(txid: string): Promise<TxStatus> {
  * The Bitcoin attestation inside an OpenTimestamps proof.
  *
  * The attestation is the 8-byte tag below, followed by a length-prefixed
- * payload. The payload holds a base-128 varint block height and, once the
- * calendar has upgraded the timestamp, the 32-byte transaction id that
- * committed it. Both are read here; neither is trusted on its own.
+ * payload. The payload holds ONLY a base-128 varint block height — that is
+ * the whole of the BitcoinBlockHeaderAttestation format. There is no
+ * transaction id in it: none is read from it and none is ever invented for
+ * it. Confirmation compares the message the proof computes at this node
+ * against the named block's merkle root (see verifyBitcoinAttestation).
  */
 const BITCOIN_ATTESTATION_TAG = [0x05, 0x88, 0x96, 0x0d, 0x73, 0xd7, 0x19, 0x01];
 
@@ -197,7 +201,11 @@ const MAX_PLAUSIBLE_HEIGHT = 1500000;
 export interface BitcoinAttestation {
   /** Block height the calendar attested, or null when the proof names none. */
   height: number | null;
-  /** The attesting transaction, or null when the proof names none. */
+  /**
+   * Always null. The Bitcoin attestation payload carries no transaction
+   * id — the field remains only so older callers keep compiling, and it
+   * must never be populated from the payload or anywhere else.
+   */
   txid: string | null;
 }
 
@@ -255,9 +263,9 @@ function attestationPayloads(bytes: Uint8Array, at: number): Uint8Array[] {
 /**
  * Read the Bitcoin attestation out of a proof.
  *
- * The height is a lookup hint. The transaction id is the only thing that can
- * be published, and it is published only after `verifyAttestedTransaction`
- * finds it inside the block the height names.
+ * Only the height comes out. The height is a lookup hint: nothing is
+ * confirmed by it until `verifyBitcoinAttestation` matches the proof's
+ * attested message against that block's merkle root.
  */
 export function readBitcoinAttestation(bytes: Uint8Array): BitcoinAttestation {
   const none: BitcoinAttestation = { height: null, txid: null };
@@ -276,8 +284,7 @@ export function readBitcoinAttestation(bytes: Uint8Array): BitcoinAttestation {
       const height = readBase128Varint(payload, 0);
       if (!height) continue;
       if (height.value < MIN_PLAUSIBLE_HEIGHT || height.value > MAX_PLAUSIBLE_HEIGHT) continue;
-      const rest = payload.subarray(height.next);
-      return { height: height.value, txid: rest.length === 32 ? toHex(rest) : null };
+      return { height: height.value, txid: null };
     }
   }
   return none;
@@ -286,6 +293,181 @@ export function readBitcoinAttestation(bytes: Uint8Array): BitcoinAttestation {
 /** The attested block height, or null when the proof carries no attestation. */
 export function extractBitcoinBlockHeight(otsBytes: Uint8Array): number | null {
   return readBitcoinAttestation(otsBytes).height;
+}
+
+const BITCOIN_ATTESTATION_TAG_HEX = "0588960d73d71901";
+
+export interface AttestedMessage {
+  /** The message value at the node carrying the Bitcoin attestation. */
+  message: Uint8Array;
+  /** The block height that attestation names. */
+  height: number;
+}
+
+/**
+ * Walk a timestamp serialization from its digest and return the message at
+ * the node carrying the Bitcoin attestation, with the height it names.
+ * Same op coverage as the pending-commitment walker below: SHA-256 /
+ * append / prepend / fork — the ops the public calendars actually emit.
+ */
+export async function attestedMessage(
+  tsBytes: Uint8Array,
+  digestHex: string,
+): Promise<AttestedMessage | null> {
+  const timestamp = timestampSerialization(tsBytes, digestHex).timestamp;
+  let found: AttestedMessage | null = null;
+
+  const walk = async (msg: Uint8Array, start: number): Promise<number> => {
+    let i = start;
+    let current = msg;
+    while (i < timestamp.length) {
+      const tag = timestamp[i++];
+      if (tag === 0xff) {
+        i = await walk(current, i);
+        continue;
+      }
+      if (tag === 0x00) {
+        const attTag = toHex(timestamp.slice(i, i + 8));
+        i += 8;
+        const len = readBase128Varint(timestamp, i);
+        if (!len) return timestamp.length;
+        i = len.next;
+        const payload = timestamp.slice(i, i + len.value);
+        i += len.value;
+        if (attTag === BITCOIN_ATTESTATION_TAG_HEX && !found) {
+          const height = readBase128Varint(payload, 0);
+          if (
+            height &&
+            height.value >= MIN_PLAUSIBLE_HEIGHT &&
+            height.value <= MAX_PLAUSIBLE_HEIGHT
+          ) {
+            found = { message: current, height: height.value };
+          }
+        }
+        return i; // An attestation terminates this branch, not its siblings.
+      }
+      if (tag === 0xf0 || tag === 0xf1) {
+        const len = readBase128Varint(timestamp, i);
+        if (!len) return timestamp.length;
+        const arg = timestamp.slice(len.next, len.next + len.value);
+        i = len.next + len.value;
+        current = tag === 0xf0 ? concat(current, arg) : concat(arg, current);
+        continue;
+      }
+      if (tag === 0x08) {
+        current = await sha256Bytes(current);
+        continue;
+      }
+      // Unknown / unsupported opcode — stop this branch honestly.
+      return timestamp.length;
+    }
+    return i;
+  };
+
+  await walk(hexToBytes(digestHex), 0);
+  return found;
+}
+
+export interface BitcoinAttestationCheck {
+  confirmed: boolean;
+  height?: number;
+  block_hash?: string;
+  source?: string;
+  error?: string;
+}
+
+/** Reverse the byte order of a hex string (display order ↔ internal order). */
+function reverseHexBytes(hex: string): string {
+  const bytes = hexToBytes(hex);
+  let out = "";
+  for (let i = bytes.length - 1; i >= 0; i--) {
+    out += bytes[i].toString(16).padStart(2, "0");
+  }
+  return out;
+}
+
+/**
+ * Confirm a proof's Bitcoin attestation the way the OpenTimestamps
+ * reference client does: compute the message at the attestation node and
+ * compare it with the merkle root of the block the attestation names.
+ * Both Esplora endpoints are asked; when both answer they must agree on
+ * the block, or the proof is not confirmed. A txid is never fabricated —
+ * OTS attestations do not carry one.
+ */
+export async function verifyBitcoinAttestation(
+  tsBytes: Uint8Array,
+  digestHex: string,
+): Promise<BitcoinAttestationCheck> {
+  let attested: AttestedMessage | null;
+  try {
+    attested = await attestedMessage(tsBytes, digestHex);
+  } catch (e) {
+    return { confirmed: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  if (!attested) {
+    return { confirmed: false, error: "No Bitcoin attestation in proof" };
+  }
+  const height = attested.height;
+  const messageHex = toHex(attested.message);
+
+  const errors: string[] = [];
+  let agreedHash: string | null = null;
+  let agreedSource: string | null = null;
+  let disagreement = false;
+
+  for (const base of ESPLORA_ENDPOINTS) {
+    try {
+      const hashRes = await fetch(`${base}/block-height/${height}`);
+      if (!hashRes.ok) {
+        errors.push(`${base} -> block-height ${hashRes.status}`);
+        continue;
+      }
+      const blockHash = (await hashRes.text()).trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(blockHash)) {
+        errors.push(`${base} -> bad block hash`);
+        continue;
+      }
+      if (agreedHash !== null && agreedHash !== blockHash) {
+        disagreement = true;
+        errors.push(`${base} -> names a different block for height ${height}`);
+        continue;
+      }
+      const blockRes = await fetch(`${base}/block/${blockHash}`);
+      if (!blockRes.ok) {
+        errors.push(`${base} -> block ${blockRes.status}`);
+        continue;
+      }
+      const block = await blockRes.json();
+      const merkleRoot = String(block?.merkle_root ?? "").toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(merkleRoot)) {
+        errors.push(`${base} -> block carries no merkle root`);
+        continue;
+      }
+      if (reverseHexBytes(merkleRoot) !== messageHex) {
+        return {
+          confirmed: false,
+          height,
+          error: `${base} -> attested message does not match block ${height} merkle root`,
+        };
+      }
+      agreedHash = blockHash;
+      agreedSource = base;
+    } catch (e) {
+      errors.push(`${base} -> ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  if (disagreement) {
+    return {
+      confirmed: false,
+      height,
+      error: `Explorers disagree on block ${height}: ${errors.join(" | ")}`,
+    };
+  }
+  if (agreedHash && agreedSource) {
+    return { confirmed: true, height, block_hash: agreedHash, source: agreedSource };
+  }
+  return { confirmed: false, height, error: errors.join(" | ") || "No explorer answered" };
 }
 
 /**
