@@ -1,35 +1,17 @@
 import { Bitcoin, CheckCircle2, Clock, MinusCircle } from "lucide-react";
+import { anchorPhase, anchorExplorerUrl, type BitcoinAnchor, type AnchorPhase } from "@/lib/bitcoin-anchor";
+export { anchorPhase } from "@/lib/bitcoin-anchor";
+export type { AnchorPhase } from "@/lib/bitcoin-anchor";
 
 /**
  * Three-state Bitcoin anchor display. There is no fourth state and no
  * "pending" language for a record that was never submitted.
  *
- *  CONFIRMED     — a real block includes the txid.
- *  SUBMITTED     — a txid exists but no block confirms it yet.
- *  NOT ANCHORED  — no txid exists. Nothing is claimed.
+ *  CONFIRMED     — verified block evidence, with or without a transaction id.
+ *  SUBMITTED     — calendar submission or transaction awaiting confirmation.
+ *  NOT ANCHORED  — no submission evidence exists. Nothing is claimed.
  */
-export type AnchorPhase = "CONFIRMED" | "SUBMITTED" | "NOT_ANCHORED";
-
-export interface AnchorInput {
-  status?: string | null;
-  bitcoin_txid?: string | null;
-  bitcoin_block_height?: number | null;
-  confirmations?: number | null;
-  submitted_at?: string | null;
-  created_at?: string | null;
-}
-
-export function anchorPhase(anchor?: AnchorInput | null): AnchorPhase {
-  if (!anchor || !anchor.bitcoin_txid) return "NOT_ANCHORED";
-  if (
-    anchor.status === "confirmed" &&
-    typeof anchor.bitcoin_block_height === "number" &&
-    anchor.bitcoin_block_height > 0
-  ) {
-    return "CONFIRMED";
-  }
-  return "SUBMITTED";
-}
+export interface AnchorInput extends BitcoinAnchor {}
 
 export const shortTxid = (txid: string) =>
   txid.length > 16 ? `${txid.slice(0, 8)}…${txid.slice(-8)}` : txid;
@@ -38,14 +20,15 @@ export const shortTxid = (txid: string) =>
 export function anchorSentence(anchor?: AnchorInput | null): string {
   const phase = anchorPhase(anchor);
   if (phase === "NOT_ANCHORED") return "No Bitcoin anchor for this record yet.";
-  const txid = anchor!.bitcoin_txid as string;
+  const txid = anchor!.bitcoin_txid;
   if (phase === "CONFIRMED") {
     const n = typeof anchor!.confirmations === "number" && anchor!.confirmations > 0 ? anchor!.confirmations : 1;
-    return `Anchored in Bitcoin block ${anchor!.bitcoin_block_height} — ${n} confirmations. Txid ${shortTxid(txid)}.`;
+    const evidence = anchor!.block_hash ? `Block hash ${shortTxid(anchor!.block_hash)}.` : `Txid ${shortTxid(txid!)}.`;
+    return `Anchored in Bitcoin block ${anchor!.bitcoin_block_height} — ${n} confirmations. ${evidence}`;
   }
   const stamp = anchor!.submitted_at ?? anchor!.created_at;
   const time = stamp ? new Date(stamp).toISOString().replace(".000", "") : "at an unrecorded time";
-  return `Anchor submitted ${time} — txid ${shortTxid(txid)} — awaiting first confirmation (typically under 1 hour).`;
+  return `Anchor submitted ${time}${txid ? ` — txid ${shortTxid(txid)}` : " — OpenTimestamps calendar"} — awaiting first confirmation (typically under 1 hour).`;
 }
 
 const TONE: Record<AnchorPhase, { text: string; border: string; Icon: typeof CheckCircle2; label: string }> = {
@@ -66,6 +49,7 @@ const AnchorState = ({ anchor, variant = "card", children }: Props) => {
   const tone = TONE[phase];
   const sentence = anchorSentence(anchor);
   const txid = anchor?.bitcoin_txid ?? null;
+  const explorerUrl = anchorExplorerUrl(anchor);
 
   if (variant === "inline") {
     return (
@@ -74,9 +58,9 @@ const AnchorState = ({ anchor, variant = "card", children }: Props) => {
         title={sentence}
       >
         <tone.Icon className="h-2.5 w-2.5" />
-        {phase === "CONFIRMED" && txid ? (
+        {phase === "CONFIRMED" && explorerUrl ? (
           <a
-            href={`https://mempool.space/tx/${txid}`}
+            href={explorerUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:underline"
@@ -105,6 +89,9 @@ const AnchorState = ({ anchor, variant = "card", children }: Props) => {
       )}
       {phase !== "NOT_ANCHORED" && txid && (
         <p className="text-[10px] font-mono text-muted-foreground break-all mt-1.5">txid {txid}</p>
+      )}
+      {phase === "CONFIRMED" && anchor?.block_hash && (
+        <p className="text-[10px] font-mono text-muted-foreground break-all mt-1.5">block hash {anchor.block_hash}</p>
       )}
       {children && <div className="mt-2 flex flex-wrap gap-3">{children}</div>}
     </div>

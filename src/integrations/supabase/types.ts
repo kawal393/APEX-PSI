@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           anchor_hash: string
           bitcoin_txid: string | null
+          block_hash: string | null
           block_height: number | null
           chain: string
           confirmed_at: string | null
@@ -33,6 +34,7 @@ export type Database = {
         Insert: {
           anchor_hash: string
           bitcoin_txid?: string | null
+          block_hash?: string | null
           block_height?: number | null
           chain?: string
           confirmed_at?: string | null
@@ -47,6 +49,7 @@ export type Database = {
         Update: {
           anchor_hash?: string
           bitcoin_txid?: string | null
+          block_hash?: string | null
           block_height?: number | null
           chain?: string
           confirmed_at?: string | null
@@ -1304,6 +1307,7 @@ export type Database = {
         Row: {
           bitcoin_block_height: number | null
           bitcoin_txid: string | null
+          block_hash: string | null
           calendar_url: string
           commit_id: string
           confirmations: number | null
@@ -1320,6 +1324,7 @@ export type Database = {
         Insert: {
           bitcoin_block_height?: number | null
           bitcoin_txid?: string | null
+          block_hash?: string | null
           calendar_url: string
           commit_id: string
           confirmations?: number | null
@@ -1335,6 +1340,7 @@ export type Database = {
         Update: {
           bitcoin_block_height?: number | null
           bitcoin_txid?: string | null
+          block_hash?: string | null
           calendar_url?: string
           commit_id?: string
           confirmations?: number | null

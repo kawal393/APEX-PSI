@@ -37,7 +37,7 @@ export default function LiveSealStream() {
 
       const { data: proofs } = await supabase
         .from("ots_proofs")
-        .select("commit_id,status,bitcoin_txid,bitcoin_block_height,confirmations,submitted_at,created_at")
+        .select("commit_id,status,bitcoin_txid,block_hash,bitcoin_block_height,confirmations,submitted_at,calendar_url,created_at")
         .order("created_at", { ascending: false })
         .limit(100);
       if (!active || !proofs) return;

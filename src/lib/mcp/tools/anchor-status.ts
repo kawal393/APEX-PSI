@@ -1,6 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser } from "../supabase";
+import { anchorPhase, anchorExplorerUrl } from "../../bitcoin-anchor";
 
 export default defineTool({
   name: "anchor_status",
@@ -23,7 +24,7 @@ export default defineTool({
     const { data, error } = await supabase
       .from("ots_proofs")
       .select(
-        "commit_id,target_hash,status,calendar_url,bitcoin_block_height,bitcoin_txid,confirmations,created_at",
+        "commit_id,target_hash,status,calendar_url,bitcoin_block_height,bitcoin_txid,block_hash,confirmations,created_at",
       )
       .eq("commit_id", needle)
       .order("created_at", { ascending: false })
@@ -44,7 +45,7 @@ export default defineTool({
         structuredContent: { found: false, commit_id: needle },
       };
     }
-    const anchored = data.status === "confirmed" && !!data.bitcoin_txid;
+    const anchored = anchorPhase(data) === "CONFIRMED";
     return {
       content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
       structuredContent: {
@@ -52,7 +53,7 @@ export default defineTool({
         commit_id: needle,
         anchored,
         status: data.status,
-        explorer_url: data.bitcoin_txid ? `https://mempool.space/tx/${data.bitcoin_txid}` : null,
+        explorer_url: anchorExplorerUrl(data),
         anchor: data,
       },
     };

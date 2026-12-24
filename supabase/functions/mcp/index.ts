@@ -134,6 +134,23 @@ var verify_hash_default = defineTool2({
 // src/lib/mcp/tools/anchor-status.ts
 import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.1";
 import { z as z3 } from "npm:zod@^4.4.3";
+
+// src/lib/bitcoin-anchor.ts
+function anchorPhase(anchor) {
+  if (!anchor) return "NOT_ANCHORED";
+  if (anchor.status === "confirmed" && (anchor.bitcoin_block_height ?? 0) > 0 && (anchor.block_hash || anchor.bitcoin_txid)) return "CONFIRMED";
+  if (anchor.bitcoin_txid || anchor.submitted_at || anchor.calendar_url && anchor.created_at && ["pending", "submitted"].includes(anchor.status ?? "")) {
+    return "SUBMITTED";
+  }
+  return "NOT_ANCHORED";
+}
+function anchorExplorerUrl(anchor) {
+  if (anchor?.block_hash) return `https://mempool.space/block/${anchor.block_hash}`;
+  if (anchor?.bitcoin_txid) return `https://mempool.space/tx/${anchor.bitcoin_txid}`;
+  return null;
+}
+
+// src/lib/mcp/tools/anchor-status.ts
 var anchor_status_default = defineTool3({
   name: "anchor_status",
   title: "Bitcoin anchoring status of a sealed receipt",
@@ -149,7 +166,7 @@ var anchor_status_default = defineTool3({
     const needle = commit_id.trim();
     const supabase = supabaseForUser(ctx);
     const { data, error } = await supabase.from("ots_proofs").select(
-      "commit_id,target_hash,status,calendar_url,bitcoin_block_height,bitcoin_txid,confirmations,created_at"
+      "commit_id,target_hash,status,calendar_url,bitcoin_block_height,bitcoin_txid,block_hash,confirmations,created_at"
     ).eq("commit_id", needle).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (error) {
       return { content: [{ type: "text", text: error.message }], isError: true };
@@ -165,7 +182,7 @@ var anchor_status_default = defineTool3({
         structuredContent: { found: false, commit_id: needle }
       };
     }
-    const anchored = data.status === "confirmed" && !!data.bitcoin_txid;
+    const anchored = anchorPhase(data) === "CONFIRMED";
     return {
       content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
       structuredContent: {
@@ -173,7 +190,7 @@ var anchor_status_default = defineTool3({
         commit_id: needle,
         anchored,
         status: data.status,
-        explorer_url: data.bitcoin_txid ? `https://mempool.space/tx/${data.bitcoin_txid}` : null,
+        explorer_url: anchorExplorerUrl(data),
         anchor: data
       }
     };

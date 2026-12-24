@@ -1,3 +1,9 @@
+# Bitcoin anchor display repair (24 Dec 2026)
+- [x] Apply the existing block-hash storage update without altering proofs or access rules.
+- [x] Align receipt, stream, Impact Wall, and connector displays with verified block attestations.
+- [x] Verify the anchor rules and receipt/stream browser displays using controlled block-only responses; review clean.
+- [ ] Publish website and generated connector — connector deployment is held by the platform until publication; live block-only confirmation was not available in this run.
+
 # Bitcoin submissions (14 Dec 2026)
 - [x] Replace the December aggregate proof with c4fa5d84-4845-4900-bf45-1e55c72c46d2 (pending; independently parsed).
 - [x] Remove the defective Filmverse proof and freshly submit its commit as a0c11ee9-91e7-4d69-a836-3fba6aa70771 (pending; independently parsed).

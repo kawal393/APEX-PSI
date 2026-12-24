@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link2, Download, ShieldCheck, ShieldAlert, ExternalLink, GitBranch } from "lucide-react";
 import AnchorState from "@/components/psi/AnchorState";
+import { anchorExplorerUrl } from "@/lib/bitcoin-anchor";
 
 export interface MerkleProofStep {
   hash: string;
@@ -12,6 +13,7 @@ export interface TimestampAnchor {
   calendar_url?: string | null;
   bitcoin_block_height?: number | null;
   bitcoin_txid?: string | null;
+  block_hash?: string | null;
   confirmations?: number | null;
   submitted_at?: string | null;
   created_at?: string | null;
@@ -40,6 +42,7 @@ export interface ProofReceiptData {
 const ProofReceipt = ({ data }: { data: ProofReceiptData }) => {
   const [showPath, setShowPath] = useState(false);
   const anchor = data.timestamp_anchor;
+  const explorerUrl = anchorExplorerUrl(anchor);
   const path = data.merkle_proof ?? [];
 
   return (
@@ -137,9 +140,9 @@ const ProofReceipt = ({ data }: { data: ProofReceiptData }) => {
 
       {/* Bitcoin / OpenTimestamps anchor — exactly three states, never a fourth */}
       <AnchorState anchor={anchor}>
-        {anchor?.bitcoin_txid && (
+        {explorerUrl && (
           <a
-            href={anchor.explorer_url ?? `https://mempool.space/tx/${anchor.bitcoin_txid}`}
+            href={explorerUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="text-[11px] text-primary hover:underline inline-flex items-center gap-1"

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { anchorPhase, anchorExplorerUrl } from "@/lib/bitcoin-anchor";
 
 // ═══════════════════════════════════════════════════════════════════
 // THE LIVING IMPACT WALL
@@ -106,6 +107,7 @@ type ProofResult = {
     status?: string;
     bitcoin_block_height?: number | null;
     bitcoin_txid?: string | null;
+    block_hash?: string | null;
     confirmations?: number | null;
     explorer_url?: string | null;
   } | null;
@@ -541,7 +543,7 @@ export default function ImpactWall() {
                       <dt className="inline">record: </dt>
                       <dd className="inline text-foreground">{proof.action_summary}</dd>
                     </div>
-                    {proof.timestamp_anchor?.bitcoin_txid ? (
+                    {anchorPhase(proof.timestamp_anchor) === "CONFIRMED" ? (
                       <div>
                         <dt className="inline">bitcoin anchor: </dt>
                         <dd className="inline text-foreground">
@@ -549,7 +551,7 @@ export default function ImpactWall() {
                           {typeof proof.timestamp_anchor.confirmations === "number" &&
                             ` — ${proof.timestamp_anchor.confirmations.toLocaleString()} confirmations`}{" "}
                           <a
-                            href={proof.timestamp_anchor.explorer_url ?? `https://mempool.space/tx/${proof.timestamp_anchor.bitcoin_txid}`}
+                            href={anchorExplorerUrl(proof.timestamp_anchor)!}
                             target="_blank"
                             rel="noreferrer"
                             className="text-gold underline underline-offset-2"
