@@ -3,7 +3,7 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { defineMcp } from "npm:@lovable.dev/mcp-js@0.26.1";
 
 // src/lib/mcp/tools/seal.ts
 import { defineTool } from "npm:@lovable.dev/mcp-js@0.26.1";
@@ -57,6 +57,11 @@ function supabaseForUser(ctx) {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 }
+function supabaseForGuest() {
+  return createClient(supabaseProjectUrl(), supabasePublishableKey(), {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+}
 
 // src/lib/mcp/tools/seal.ts
 var seal_default = defineTool({
@@ -107,11 +112,8 @@ var verify_hash_default = defineTool2({
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ hash }, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
-    }
     const needle = hash.toLowerCase();
-    const supabase = supabaseForUser(ctx);
+    const supabase = ctx.isAuthenticated() ? supabaseForUser(ctx) : supabaseForGuest();
     const { data, error } = await supabase.from("gallows_public_ledger").select(
       "commit_id,commit_hash,merkle_leaf_hash,merkle_root,predicate_id,status,phase,pq_algorithm,sequence_number,created_at"
     ).or(`commit_hash.eq.${needle},merkle_leaf_hash.eq.${needle}`).limit(1).maybeSingle();
@@ -160,11 +162,8 @@ var anchor_status_default = defineTool3({
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ commit_id }, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
-    }
     const needle = commit_id.trim();
-    const supabase = supabaseForUser(ctx);
+    const supabase = ctx.isAuthenticated() ? supabaseForUser(ctx) : supabaseForGuest();
     const { data, error } = await supabase.from("ots_proofs").select(
       "commit_id,target_hash,status,calendar_url,bitcoin_block_height,bitcoin_txid,block_hash,confirmations,created_at"
     ).eq("commit_id", needle).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -210,10 +209,7 @@ var list_attestations_default = defineTool4({
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ limit, predicate_id }, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
-    }
-    const supabase = supabaseForUser(ctx);
+    const supabase = ctx.isAuthenticated() ? supabaseForUser(ctx) : supabaseForGuest();
     let query = supabase.from("gallows_public_ledger").select("commit_id,action,predicate_id,status,phase,commit_hash,created_at").order("created_at", { ascending: false }).limit(limit ?? 10);
     if (predicate_id) query = query.eq("predicate_id", predicate_id);
     const { data, error } = await query;
@@ -236,10 +232,7 @@ var ledger_stats_default = defineTool5({
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
-    }
-    const supabase = supabaseForUser(ctx);
+    const supabase = ctx.isAuthenticated() ? supabaseForUser(ctx) : supabaseForGuest();
     const [total, exceptions, publicAttestations, latest] = await Promise.all([
       supabase.from("gallows_public_ledger").select("id", { count: "exact", head: true }),
       supabase.from("gallows_public_ledger").select("id", { count: "exact", head: true }).neq("status", "APPROVED"),
@@ -302,16 +295,11 @@ var protocol_info_default = defineTool6({
 });
 
 // src/lib/mcp/index.ts
-var projectRef = "qhtntebpcribjiwrdtdd";
 var mcp_default = defineMcp({
   name: "apex-psi",
   title: "APEX PSI",
   version: "0.2.0",
-  instructions: "Tools for APEX PSI, the cryptographic open-standard evidence protocol for AI governance. Use `seal` to mint a post-quantum receipt for an action (the write half of the trust handshake), `verify_hash` to re-check a SHA-256 hash against the evidence ledger, `anchor_status` to read whether a receipt's Merkle root is committed to Bitcoin, `list_attestations` to browse recent attestations, `ledger_stats` for an integrity snapshot, and `protocol_info` for the protocol reference (canonicalization, signature suites, IETF drafts, anchoring).",
-  auth: auth.oauth.issuer({
-    issuer: `https://${projectRef}.supabase.co/auth/v1`,
-    acceptedAudiences: "authenticated"
-  }),
+  instructions: "Tools for APEX PSI, the cryptographic open-standard evidence protocol for AI governance. `verify_hash`, `anchor_status`, `list_attestations`, `ledger_stats` and `protocol_info` are public and answer without an account: use `verify_hash` to re-check a SHA-256 hash against the evidence ledger, `anchor_status` to read whether a receipt's Merkle root is committed to Bitcoin, `list_attestations` to browse recent attestations, `ledger_stats` for an integrity snapshot, and `protocol_info` for the protocol reference (canonicalization, signature suites, IETF drafts, anchoring). `seal` mints a post-quantum receipt for an action \u2014 the write half of the trust handshake \u2014 and requires a signed-in caller, so on this public door it refuses; sealing under your own identity happens through the authenticated surfaces.",
   tools: [seal_default, verify_hash_default, anchor_status_default, list_attestations_default, ledger_stats_default, protocol_info_default]
 });
 
