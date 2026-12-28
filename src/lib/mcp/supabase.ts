@@ -60,3 +60,15 @@ export function supabaseForUser(ctx: ToolContext) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+
+/**
+ * The public half of the door: the publishable key alone, no bearer token, so
+ * queries run as the anonymous role. Only what RLS publishes to that role is
+ * readable through this client — the public ledger view, the timestamp proofs
+ * and the public attestations — which is exactly the set the read tools serve.
+ */
+export function supabaseForGuest() {
+  return createClient(supabaseProjectUrl(), supabasePublishableKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}

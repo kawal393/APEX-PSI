@@ -1,6 +1,6 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { supabaseForUser } from "../supabase";
+import { supabaseForGuest, supabaseForUser } from "../supabase";
 
 export default defineTool({
   name: "verify_hash",
@@ -16,11 +16,10 @@ export default defineTool({
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ hash }, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
-    }
     const needle = hash.toLowerCase();
-    const supabase = supabaseForUser(ctx);
+    // Public read: the ledger view is published to the anonymous role. A
+    // verified caller keeps their own RLS view; everyone else reads as guest.
+    const supabase = ctx.isAuthenticated() ? supabaseForUser(ctx) : supabaseForGuest();
     const { data, error } = await supabase
       .from("gallows_public_ledger")
       .select(

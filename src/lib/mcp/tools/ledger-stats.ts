@@ -1,5 +1,5 @@
 import { defineTool } from "@lovable.dev/mcp-js";
-import { supabaseForUser } from "../supabase";
+import { supabaseForGuest, supabaseForUser } from "../supabase";
 
 export default defineTool({
   name: "ledger_stats",
@@ -9,10 +9,10 @@ export default defineTool({
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
-    }
-    const supabase = supabaseForUser(ctx);
+    // Public read: counts over the public ledger view and public
+    // attestations, both published to the anonymous role. A verified caller
+    // keeps their own RLS view; everyone else reads as guest.
+    const supabase = ctx.isAuthenticated() ? supabaseForUser(ctx) : supabaseForGuest();
     const [total, exceptions, publicAttestations, latest] = await Promise.all([
       supabase.from("gallows_public_ledger").select("id", { count: "exact", head: true }),
       supabase

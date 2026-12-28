@@ -1,6 +1,6 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { supabaseForUser } from "../supabase";
+import { supabaseForGuest, supabaseForUser } from "../supabase";
 import { anchorPhase, anchorExplorerUrl } from "../../bitcoin-anchor";
 
 export default defineTool({
@@ -16,11 +16,10 @@ export default defineTool({
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ commit_id }, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
-    }
     const needle = commit_id.trim();
-    const supabase = supabaseForUser(ctx);
+    // Public read: the timestamp proofs are published to the anonymous role. A
+    // verified caller keeps their own RLS view; everyone else reads as guest.
+    const supabase = ctx.isAuthenticated() ? supabaseForUser(ctx) : supabaseForGuest();
     const { data, error } = await supabase
       .from("ots_proofs")
       .select(

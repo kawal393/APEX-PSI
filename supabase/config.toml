@@ -167,6 +167,12 @@ verify_jwt = false
 [functions.apex-psi-mcp]
 verify_jwt = false
 
+# The same rule for the registry door. Its two-layer split lives inside the
+# function (public reads; `seal` keeps its own sign-in check), so the gateway
+# must not re-lock the whole surface in front of it.
+[functions.mcp]
+verify_jwt = false
+
 [functions.machine-checkout]
 verify_jwt = false
 
