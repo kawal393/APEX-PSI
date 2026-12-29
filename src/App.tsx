@@ -31,6 +31,7 @@ import Architecture from "./pages/Architecture";
 import SDK from "./pages/SDK";
 import Compare from "./pages/Compare";
 import Verify from "./pages/Verify";
+import Questions from "./pages/Questions";
 import VerifyAny from "./pages/VerifyAny";
 import Fwc from "./pages/Fwc";
 import HelloPsi from "./pages/HelloPsi";
@@ -203,6 +204,7 @@ const App = () => (
               <Route path="/sdk" element={<SDK />} />
               <Route path="/compare" element={<Compare />} />
               <Route path="/verify" element={<Verify />} />
+              <Route path="/questions" element={<Questions />} />
               <Route path="/verify-any" element={<VerifyAny />} />
               <Route path="/fwc" element={<Fwc />} />
               <Route path="/hello-psi" element={<HelloPsi />} />

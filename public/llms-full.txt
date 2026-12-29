@@ -167,18 +167,20 @@ challenge exists and where its terms live.
 
 ## Connect an agent
 
-Three doors over one ledger. Verification is free through all of them; the public hosted door
-and the npm door need no account at all, the signed-in connector needs a free APEX sign-in.
+Three doors over one ledger. Verification is free through all of them and needs no
+account at all; only sealing through the hosted connector asks for a free APEX sign-in.
 
 - Install (stdio, npm, no account): `npx -y apex-psi-mcp` — tools `seal`, `verify`,
   `anchor`, `cite`, `verify_chain`.
 - Public hosted (streamable-http, no sign-in): https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/apex-psi-mcp —
   tools `seal`, `verify`, `anchor`, `cite`, `verify_chain`. An anonymous caller is answered:
   initialize and tools/list return the tools with no account and no key.
-- Signed-in connector (streamable-http, OAuth): https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp —
+- Hosted connector (streamable-http): https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp —
   tools `seal`, `verify_hash`, `anchor_status`, `list_attestations`, `ledger_stats`,
-  `protocol_info`. An anonymous caller gets HTTP 401 with an OAuth resource-metadata pointer,
-  which is the protocol asking for a session rather than a missing server.
+  `protocol_info`. An anonymous caller is answered: initialize, tools/list and the read
+  tools (`verify_hash`, `anchor_status`, `list_attestations`, `ledger_stats`,
+  `protocol_info`) work with no account and no key. Only `seal` requires a signed-in
+  caller and fails closed without one.
 - Free allowance: 20 operations per minute, 100 per day, enforced per server instance.
   An API key raises the ceiling; it does not change what a receipt can claim.
 - Agent card (A2A-style discovery): https://ai-governance-standard.com/.well-known/agent-card.json

@@ -1,4 +1,6 @@
 import Navbar from "@/components/Navbar";
+import CoverHero from "@/components/CoverHero";
+import ProofLayer from "@/components/ProofLayer";
 import Hero from "@/components/Hero";
 import Products from "@/pages/Products";
 import Article50Banner from "@/components/Article50Banner";
@@ -119,6 +121,9 @@ const Index = () => {
         <EUCodeBanner />
         <Navbar />
         <div id="top" />
+        <CoverHero />
+        <ProofLayer />
+        <div id="full-website">
         <WorldsFirst />
         <HomeViewSwitcher active={activeView} onChange={setActiveView} />
 
@@ -211,6 +216,7 @@ const Index = () => {
 
           {activeView === "seal" && <HomeLiveSeal />}
         </main>
+        </div>
         <Footer />
       </div>
     </>
