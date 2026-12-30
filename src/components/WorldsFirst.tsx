@@ -3,17 +3,17 @@ const VERIFY_BASE =
 
 const FIRSTS = [
   {
-    title: "WORLD'S FIRST — PROOF OF STATEFUL INTEGRITY",
+    title: "World's First Universal Verification Protocol",
     body: "The first universal verification protocol: commit-and-challenge proof that exact bytes existed in that state, under declared context, at or before a time, sealed by a key holder.",
     receipt: "APEX-PSI-04E65327D3F0C16E",
   },
   {
-    title: "WORLD'S FIRST — THE AGENT MANDATE",
+    title: "World's First Agent Mandate",
     body: "The first sealed AI agent spending check: mandate, proposal, decision and settlement bound to one run, verifiable offline by anyone. Filed at the IETF on 15 November 2026 (draft-singh-psi-agent-03).",
     receipt: "APEX-PSI-2FB852DC84FC0522",
   },
   {
-    title: "WORLD'S FIRST — THE AGENT ACTION RECEIPT",
+    title: "World's First Agent Action Receipt",
     body: "The first public proof-of-action record for AI agents: what the agent was instructed, what it did, and what it produced — sealed at the moment of action, anchored to Bitcoin, verifiable free forever.",
     receipt: "APEX-PSI-99208EE994889149",
   },

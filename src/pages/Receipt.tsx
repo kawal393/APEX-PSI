@@ -21,6 +21,12 @@ import { SITE_URL } from "@/lib/site";
 import { toast } from "sonner";
 
 const VERIFY_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID || "qhtntebpcribjiwrdtdd"}.supabase.co/functions/v1/verify-hash`;
+const VERIFY_BY_ID_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID || "qhtntebpcribjiwrdtdd"}.supabase.co/functions/v1/psi-api/v1/verify/`;
+
+// Receipt IDs (APEX-PSI-…, APEX-NTR-…) are commit IDs, not content hashes.
+// The verify-hash door cannot resolve them, so they go to the engine verify
+// API, which answers keyless and returns the full record incl. its anchor.
+const RECEIPT_ID_RE = /^APEX-(PSI|NTR)-[0-9A-F]{16}$/i;
 
 interface ReceiptResponse extends ProofReceiptData {
   verified?: boolean;
@@ -34,6 +40,7 @@ interface ReceiptResponse extends ProofReceiptData {
   engine?: string;
   sequence_number?: number;
   eu_ai_act_compliance?: boolean;
+  mldsa65_verified?: boolean;
   message?: string;
 }
 
@@ -41,10 +48,16 @@ interface ReceiptResponse extends ProofReceiptData {
  * Public, permanently resolvable receipt page: /r/:hash
  * Every seal becomes an indexable page anyone — buyer, auditor, regulator —
  * can open without an account and re-verify against the live ledger.
+ * The segment may be a SHA-256 content hash (verify-hash door) or a receipt
+ * ID such as APEX-PSI-04E65327D3F0C16E (engine verify door) — both resolve
+ * here to the verified record, including its Bitcoin anchor.
  */
 const Receipt = () => {
   const { hash = "" } = useParams();
   const clean = hash.replace(/^sha256:/i, "").trim();
+  const isReceiptId = RECEIPT_ID_RE.test(clean);
+  const receiptId = clean.toUpperCase();
+  const subject = isReceiptId ? receiptId : `sha256:${clean}`;
   const [data, setData] = useState<ReceiptResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
@@ -57,9 +70,19 @@ const Receipt = () => {
     const run = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`${VERIFY_URL}?hash=${encodeURIComponent(clean)}`);
-        const json = (await res.json()) as ReceiptResponse;
-        if (!cancelled) setData(json);
+        if (isReceiptId) {
+          const res = await fetch(`${VERIFY_BY_ID_URL}${encodeURIComponent(receiptId)}`);
+          const json = (await res.json()) as ReceiptResponse;
+          // The engine reports PQ validity as mldsa65_verified; ProofReceipt
+          // reads pq_verified. Map it across — never leave it undefined, or a
+          // valid receipt would render as "signature invalid".
+          if (!cancelled)
+            setData({ ...json, pq_verified: json.mldsa65_verified ?? json.verified });
+        } else {
+          const res = await fetch(`${VERIFY_URL}?hash=${encodeURIComponent(clean)}`);
+          const json = (await res.json()) as ReceiptResponse;
+          if (!cancelled) setData(json);
+        }
       } catch {
         if (!cancelled) setData({ found: false, verified: false, message: "Verification service unreachable." });
       } finally {
@@ -70,7 +93,7 @@ const Receipt = () => {
     return () => {
       cancelled = true;
     };
-  }, [clean]);
+  }, [clean, isReceiptId, receiptId]);
 
   const copy = useCallback((value: string, key: string) => {
     navigator.clipboard.writeText(value);
@@ -83,10 +106,14 @@ const Receipt = () => {
   const shortHash = `${clean.slice(0, 12)}…${clean.slice(-8)}`;
   const title = found
     ? `Verified proof ${clean.slice(0, 12)} — APEX PSI receipt`
-    : `Unknown hash ${clean.slice(0, 12)} — APEX PSI receipt`;
+    : isReceiptId
+      ? `Unknown receipt ${clean} — APEX PSI receipt`
+      : `Unknown hash ${clean.slice(0, 12)} — APEX PSI receipt`;
   const description = found
     ? `Cryptographic receipt for ${shortHash}. Sealed ${data?.created_at ? new Date(data.created_at).toUTCString() : "in the APEX PSI ledger"} with ${data?.algorithm ?? "SHA-256 + Ed25519"}. Independently re-verifiable against the public AI governance standard ledger.`
-    : `No APEX PSI ledger entry matches ${shortHash}. Verify any hash for free against the public AI governance standard ledger.`;
+    : isReceiptId
+      ? `No APEX PSI ledger entry matches receipt ${clean}. Verify any receipt ID or hash for free against the public AI governance standard ledger.`
+      : `No APEX PSI ledger entry matches ${shortHash}. Verify any hash for free against the public AI governance standard ledger.`;
 
   // Offered only for a hash the ledger actually holds. Handing out a "verified" badge for
   // an unknown hash would put our mark on a record we have just said does not exist.
@@ -114,7 +141,7 @@ const Receipt = () => {
             name: title,
             description,
             url: canonical,
-            identifier: `sha256:${clean}`,
+            identifier: isReceiptId ? receiptId : `sha256:${clean}`,
             dateCreated: data?.created_at ?? undefined,
             isBasedOn: `${SITE_URL}/standard`,
             publisher: { "@type": "Organization", name: "APEX PSI", url: SITE_URL },
@@ -136,7 +163,7 @@ const Receipt = () => {
               Re-verifying against the live ledger…
             </div>
             <code className="font-mono text-xs text-foreground/70 bg-muted/40 rounded px-2 py-1 break-all">
-              sha256:{clean}
+              {subject}
             </code>
           </div>
         ) : (
@@ -157,24 +184,32 @@ const Receipt = () => {
                 )}
                 <div className="min-w-0">
                   <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1">
-                    {found ? "This proof exists in the ledger" : "No ledger entry for this hash"}
+                    {found
+                      ? "This proof exists in the ledger"
+                      : isReceiptId
+                        ? "No ledger entry for this receipt ID"
+                        : "No ledger entry for this hash"}
                   </h1>
                   <p className="text-sm text-muted-foreground">
                     {found
-                      ? "APEX PSI attests that this exact hash was sealed at the time recorded below. It attests existence and integrity — not the truth of the underlying content."
-                      : "Nothing has been sealed under this hash. Anyone can seal a hash for free — no account required."}
+                      ? isReceiptId
+                        ? "APEX PSI attests that this receipt was sealed at the time recorded below. It attests existence and integrity — not the truth of the underlying content."
+                        : "APEX PSI attests that this exact hash was sealed at the time recorded below. It attests existence and integrity — not the truth of the underlying content."
+                      : isReceiptId
+                        ? "Nothing has been sealed under this receipt ID. Check the ID for typos — verification is free and needs no account."
+                        : "Nothing has been sealed under this hash. Anyone can seal a hash for free — no account required."}
                   </p>
 
                   <div className="mt-5 flex flex-wrap items-center gap-2">
                     <code className="font-mono text-xs text-foreground/80 bg-muted/40 rounded px-2 py-1 break-all">
-                      sha256:{clean}
+                      {subject}
                     </code>
                     <button
-                      onClick={() => copy(`sha256:${clean}`, "hash")}
+                      onClick={() => copy(subject, "subject")}
                       className="text-muted-foreground hover:text-foreground transition-colors"
-                      aria-label="Copy hash"
+                      aria-label={isReceiptId ? "Copy receipt ID" : "Copy hash"}
                     >
-                      {copied === "hash" ? <Check className="h-4 w-4 text-compliant" /> : <Copy className="h-4 w-4" />}
+                      {copied === "subject" ? <Check className="h-4 w-4 text-compliant" /> : <Copy className="h-4 w-4" />}
                     </button>
                   </div>
 
@@ -209,12 +244,23 @@ const Receipt = () => {
                       <div className="sm:col-span-2">
                         <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">Independent check</dt>
                         <dd>
-                          <a
-                            href={`/verify?hash=${clean}`}
-                            className="font-mono text-xs text-gold hover:underline break-all"
-                          >
-                            /verify?hash={clean}
-                          </a>
+                          {isReceiptId ? (
+                            <a
+                              href={`${VERIFY_BY_ID_URL}${receiptId}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-mono text-xs text-gold hover:underline break-all"
+                            >
+                              psi-api/v1/verify/{receiptId}
+                            </a>
+                          ) : (
+                            <a
+                              href={`/verify?hash=${clean}`}
+                              className="font-mono text-xs text-gold hover:underline break-all"
+                            >
+                              /verify?hash={clean}
+                            </a>
+                          )}
                         </dd>
                       </div>
                     </dl>

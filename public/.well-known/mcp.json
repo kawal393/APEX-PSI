@@ -1,0 +1,67 @@
+{
+  "schema_version": "2025-06-18",
+  "name": "apex-psi",
+  "title": "APEX PSI",
+  "version": "0.2.0",
+  "description": "Discovery document for the APEX PSI hosted MCP server. The endpoint below answers keyless: the five read tools (verify_hash, anchor_status, list_attestations, ledger_stats, protocol_info) are public and answer without an account; seal is the write tool and refuses on this public door \u2014 sealing under your own identity happens through the authenticated surfaces. A seal proves a record was made and has not changed, never that its contents are true. Verification is free forever.",
+  "homepage": "https://www.ai-governance-standard.com",
+  "documentation": "https://www.ai-governance-standard.com/mcp",
+  "protocol_version": "2025-03-26",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://qhtntebpcribjiwrdtdd.supabase.co/functions/v1/mcp"
+    }
+  ],
+  "auth": {
+    "type": "none",
+    "note": "Read tools answer anonymously, no account and no key. seal requires a signed-in caller and refuses on this public door."
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": true
+    }
+  },
+  "tools": [
+    {
+      "name": "seal",
+      "title": "Seal a decision to the APEX PSI ledger",
+      "description": "Mint a verifiable receipt for a machine action or decision. New hosted receipts carry SHA-256 + Ed25519 + ML-DSA-65 + LMS-W4-SHA256 under an RFC 6962 Merkle root; legacy receipts report only the signatures they carry. Returns a receipt id that any agent can later re-check with verify_hash.",
+      "read_only": false
+    },
+    {
+      "name": "verify_hash",
+      "title": "Verify a hash against the APEX PSI ledger",
+      "description": "Look up a SHA-256 hash (commit hash or Merkle leaf hash) in the APEX PSI evidence ledger and report whether a matching attestation exists.",
+      "read_only": true
+    },
+    {
+      "name": "anchor_status",
+      "title": "Bitcoin anchoring status of a sealed receipt",
+      "description": "Report the OpenTimestamps / Bitcoin anchoring state for a sealed receipt: whether its Merkle root has been committed to a real Bitcoin block, the block height, the transaction id and the offline `ots verify` command. Anchoring runs automatically; this reads its result \u2014 it does not trigger it.",
+      "read_only": true
+    },
+    {
+      "name": "list_attestations",
+      "title": "List recent attestations",
+      "description": "List the most recent APEX PSI ledger attestations visible to the signed-in user, newest first.",
+      "read_only": true
+    },
+    {
+      "name": "ledger_stats",
+      "title": "APEX PSI ledger statistics",
+      "description": "Return counts of ledger attestations, non-approved exceptions and public attestations for a quick integrity snapshot.",
+      "read_only": true
+    },
+    {
+      "name": "protocol_info",
+      "title": "APEX PSI protocol reference",
+      "description": "Return the APEX PSI protocol reference: canonicalization, hashing, signature suites, IETF drafts, HTTP header and anchoring targets.",
+      "read_only": true
+    }
+  ]
+}
