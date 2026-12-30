@@ -13,7 +13,7 @@ const FIRSTS = [
     receipt: "APEX-PSI-2FB852DC84FC0522",
   },
   {
-    title: "World's First Agent Action Receipt",
+    title: "World's First Agent Action Receipt (AAR)",
     body: "The first public proof-of-action record for AI agents: what the agent was instructed, what it did, and what it produced — sealed at the moment of action, anchored to Bitcoin, verifiable free forever.",
     receipt: "APEX-PSI-99208EE994889149",
   },

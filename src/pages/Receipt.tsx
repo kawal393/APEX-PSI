@@ -60,6 +60,7 @@ const Receipt = () => {
   const subject = isReceiptId ? receiptId : `sha256:${clean}`;
   const [data, setData] = useState<ReceiptResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unreachable, setUnreachable] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [showEmbed, setShowEmbed] = useState(false);
 
@@ -69,6 +70,7 @@ const Receipt = () => {
     let cancelled = false;
     const run = async () => {
       setLoading(true);
+      setUnreachable(false);
       try {
         if (isReceiptId) {
           const res = await fetch(`${VERIFY_BY_ID_URL}${encodeURIComponent(receiptId)}`);
@@ -84,7 +86,13 @@ const Receipt = () => {
           if (!cancelled) setData(json);
         }
       } catch {
-        if (!cancelled) setData({ found: false, verified: false, message: "Verification service unreachable." });
+        if (!cancelled) {
+          // A failed fetch is NOT a not-found: the unreachable flag keeps it
+          // apart, so the page never renders "No ledger entry" for a lookup
+          // that never completed.
+          setUnreachable(true);
+          setData({ found: false, verified: false, message: "Verification service unreachable." });
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -104,16 +112,32 @@ const Receipt = () => {
 
   const found = !!data?.found;
   const shortHash = `${clean.slice(0, 12)}…${clean.slice(-8)}`;
-  const title = found
-    ? `Verified proof ${clean.slice(0, 12)} — APEX PSI receipt`
-    : isReceiptId
-      ? `Unknown receipt ${clean} — APEX PSI receipt`
-      : `Unknown hash ${clean.slice(0, 12)} — APEX PSI receipt`;
-  const description = found
-    ? `Cryptographic receipt for ${shortHash}. Sealed ${data?.created_at ? new Date(data.created_at).toUTCString() : "in the APEX PSI ledger"} with ${data?.algorithm ?? "SHA-256 + Ed25519"}. Independently re-verifiable against the public AI governance standard ledger.`
-    : isReceiptId
-      ? `No APEX PSI ledger entry matches receipt ${clean}. Verify any receipt ID or hash for free against the public AI governance standard ledger.`
-      : `No APEX PSI ledger entry matches ${shortHash}. Verify any hash for free against the public AI governance standard ledger.`;
+  // Title and description derive from `found`, which is false until the
+  // verify response lands — without the loading branch, a crawler snapshot
+  // (or a slow connection) reads "Unknown receipt" for a receipt that is in
+  // fact sealed. While loading they stay neutral; "Unknown …" is rendered
+  // only after a completed response with found:false, and the unreachable
+  // wording only after a failed fetch.
+  const title = loading
+    ? isReceiptId
+      ? `Verifying receipt ${clean} — APEX PSI receipt`
+      : `Verifying ${clean.slice(0, 12)} — APEX PSI receipt`
+    : unreachable
+      ? `Verification service unreachable — APEX PSI receipt`
+      : found
+        ? `Verified proof ${clean.slice(0, 12)} — APEX PSI receipt`
+        : isReceiptId
+          ? `Unknown receipt ${clean} — APEX PSI receipt`
+          : `Unknown hash ${clean.slice(0, 12)} — APEX PSI receipt`;
+  const description = loading
+    ? `Re-verifying ${isReceiptId ? `receipt ${clean}` : `hash ${shortHash}`} against the public APEX PSI ledger. Verification is free and needs no account.`
+    : unreachable
+      ? `Verification service unreachable. Verify any receipt ID or hash for free against the public AI governance standard ledger.`
+      : found
+        ? `Cryptographic receipt for ${shortHash}. Sealed ${data?.created_at ? new Date(data.created_at).toUTCString() : "in the APEX PSI ledger"} with ${data?.algorithm ?? "SHA-256 + Ed25519"}. Independently re-verifiable against the public AI governance standard ledger.`
+        : isReceiptId
+          ? `No APEX PSI ledger entry matches receipt ${clean}. Verify any receipt ID or hash for free against the public AI governance standard ledger.`
+          : `No APEX PSI ledger entry matches ${shortHash}. Verify any hash for free against the public AI governance standard ledger.`;
 
   // Offered only for a hash the ledger actually holds. Handing out a "verified" badge for
   // an unknown hash would put our mark on a record we have just said does not exist.
@@ -186,18 +210,22 @@ const Receipt = () => {
                   <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1">
                     {found
                       ? "This proof exists in the ledger"
-                      : isReceiptId
-                        ? "No ledger entry for this receipt ID"
-                        : "No ledger entry for this hash"}
+                      : unreachable
+                        ? "Verification service unreachable"
+                        : isReceiptId
+                          ? "No ledger entry for this receipt ID"
+                          : "No ledger entry for this hash"}
                   </h1>
                   <p className="text-sm text-muted-foreground">
                     {found
                       ? isReceiptId
                         ? "APEX PSI attests that this receipt was sealed at the time recorded below. It attests existence and integrity — not the truth of the underlying content."
                         : "APEX PSI attests that this exact hash was sealed at the time recorded below. It attests existence and integrity — not the truth of the underlying content."
-                      : isReceiptId
-                        ? "Nothing has been sealed under this receipt ID. Check the ID for typos — verification is free and needs no account."
-                        : "Nothing has been sealed under this hash. Anyone can seal a hash for free — no account required."}
+                      : unreachable
+                        ? (data?.message ?? "Verification service unreachable.")
+                        : isReceiptId
+                          ? "Nothing has been sealed under this receipt ID. Check the ID for typos — verification is free and needs no account."
+                          : "Nothing has been sealed under this hash. Anyone can seal a hash for free — no account required."}
                   </p>
 
                   <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -266,7 +294,9 @@ const Receipt = () => {
                     </dl>
                   )}
 
-                  <ZeroClaimLabel state={found ? "verified" : "absent"} className="mt-6" />
+                  {!unreachable && (
+                    <ZeroClaimLabel state={found ? "verified" : "absent"} className="mt-6" />
+                  )}
 
                 </div>
               </div>
